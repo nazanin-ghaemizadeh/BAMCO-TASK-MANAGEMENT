@@ -95,7 +95,7 @@ test('petty cash edits retain every large rial digit and send an exact ungrouped
 test('petty cash entry validation rejects decimal rial and retains typed text without a write', async t => {
   const f = await fixture({ tables: { petty_cash_entries: [], petty_cash_attachments: [] } }); t.after(() => f.dispose());
   await f.open('pettyCash'); f.d.querySelector('#addCashEntry').click();
-  const form = f.d.querySelector('#pettyCashDialog form'); form.elements.category.value = 'بنزین'; form.elements.description.value = 'Expense';
+  const form = f.d.querySelector('#pettyCashDialog form'); form.elements.category.value = 'هزینه های خودرو'; form.elements.description.value = 'Expense';
   for (const value of ['1,200.50', '-1', '0', '1000000000000000000', '12oops']) {
     form.elements.amount.value = value; form.elements.amount.dispatchEvent(new f.w.Event('input', { bubbles: true }));
     await form.onsubmit({ preventDefault() {} });
@@ -114,12 +114,24 @@ test('petty cash entry validation rejects decimal rial and retains typed text wi
   assert.deepEqual(f.errors, []);
 });
 
-test('petty cash categories are Persian sorted and a receipt saves without a description or removed fields', async t => {
+test('petty cash offers accounting expense factors in order and keeps receipts separate', async t => {
   const f = await fixture({ tables: { petty_cash_entries: [], petty_cash_attachments: [] } }); t.after(() => f.dispose());
   await f.open('pettyCash'); f.d.querySelector('#addCashEntry').click();
   const form = f.d.querySelector('#pettyCashDialog form');
   assert.equal(form.elements.category.tagName, 'SELECT');
-  assert.deepEqual([...form.elements.category.options].slice(1).map(option => option.value), ['آموزش','اثاثه','ایاب و ذهاب','بنزین','تنخواه ماموریت','خدمات','ملزومات مصرفی','نگهداری و تعمیرات','هوش مصنوعی']);
+  assert.deepEqual([...form.elements.category.options].slice(1).map(option => option.value), [
+    'کرایه حمل','ایاب ذهاب','اثاثه و ملزومات مصرفی','آب، برق، گاز و سوخت مصرفی',
+    'تلفن، پست و تلگراف','آبدارخانه، مراسم تشریفات','مطبوعات','حق الزحمه مشاوران و کارشناسان',
+    'هزینه تحقیقات و آزمایشگاه','هزینه های شارژ ساختمان','کمک به سازمانها و مراکز دولتی',
+    'حق عضویت در سازمانها','ثبتی و محضری حقوقی','فضای سبز','سیستمها و کامپیوتر',
+    'تست و محیط زیست و اخذ ISO','اجاره محل','ورزشی','سفر و ماموریت','هزینه های خودرو',
+    'خدمات غیرتولیدی','هزینه های گمرکی و ترخیص','هزینه حسابرسی','هزینه بیمه',
+    'مالیاتهای متفرقه','هزینه مالی فروش','هزینه های پرسنلی','مواد مصرفی تولید',
+    'هزینه تعمیرات و نگهداری وسائط نقلیه','مالیات','کارمزد بانکی','خدمات فروش','حقوق',
+    'نمایندگیها','هزینه تعمیرات و نگهداری ساختمان','هزینه تعمیرات و نگهداری اثاثه',
+    'تنخواه','خدمات پلاک-کارت هوشمند','هزینه تعمیرات و نگهداری ماشین آلات','انتقالی(بانک)',
+    'اموال','تعمیرات نگهداری تاسیسات','حسابهای دریافتنی ازکارکنان','دشارژ'
+  ]);
   for (const name of ['counterparty','cost_center','document_no','notes']) assert.equal(form.elements.namedItem(name), null);
   assert.equal(form.elements.description.required, false);
   const { entry_type, category } = form.elements;
@@ -127,7 +139,7 @@ test('petty cash categories are Persian sorted and a receipt saves without a des
     entry_type.value = type;
     entry_type.dispatchEvent(new f.w.Event('change', { bubbles: true }));
   };
-  category.value = 'آموزش';
+  category.value = 'کرایه حمل';
   changeType('receipt');
   assert.deepEqual([...category.options].map(option => option.value), ['واریز تنخواه']);
   assert.equal(category.value, 'واریز تنخواه');
