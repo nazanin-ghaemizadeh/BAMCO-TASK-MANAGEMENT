@@ -95,7 +95,7 @@ test('petty cash edits retain every large rial digit and send an exact ungrouped
 test('petty cash entry validation rejects decimal rial and retains typed text without a write', async t => {
   const f = await fixture({ tables: { petty_cash_entries: [], petty_cash_attachments: [] } }); t.after(() => f.dispose());
   await f.open('pettyCash'); f.d.querySelector('#addCashEntry').click();
-  const form = f.d.querySelector('#pettyCashDialog form'); form.elements.category.value = 'هزینه های خودرو'; form.elements.description.value = 'Expense';
+  const form = f.d.querySelector('#pettyCashDialog form'); form.elements.category.value = 'هزینه‌های خودرو'; form.elements.description.value = 'Expense';
   for (const value of ['1,200.50', '-1', '0', '1000000000000000000', '12oops']) {
     form.elements.amount.value = value; form.elements.amount.dispatchEvent(new f.w.Event('input', { bubbles: true }));
     await form.onsubmit({ preventDefault() {} });
@@ -120,17 +120,17 @@ test('petty cash offers accounting expense factors in order and keeps receipts s
   const form = f.d.querySelector('#pettyCashDialog form');
   assert.equal(form.elements.category.tagName, 'SELECT');
   assert.deepEqual([...form.elements.category.options].slice(1).map(option => option.value), [
-    'کرایه حمل','ایاب ذهاب','اثاثه و ملزومات مصرفی','آب، برق، گاز و سوخت مصرفی',
-    'تلفن، پست و تلگراف','آبدارخانه، مراسم تشریفات','مطبوعات','حق الزحمه مشاوران و کارشناسان',
-    'هزینه تحقیقات و آزمایشگاه','هزینه های شارژ ساختمان','کمک به سازمانها و مراکز دولتی',
-    'حق عضویت در سازمانها','ثبتی و محضری حقوقی','فضای سبز','سیستمها و کامپیوتر',
-    'تست و محیط زیست و اخذ ISO','اجاره محل','ورزشی','سفر و ماموریت','هزینه های خودرو',
-    'خدمات غیرتولیدی','هزینه های گمرکی و ترخیص','هزینه حسابرسی','هزینه بیمه',
-    'مالیاتهای متفرقه','هزینه مالی فروش','هزینه های پرسنلی','مواد مصرفی تولید',
-    'هزینه تعمیرات و نگهداری وسائط نقلیه','مالیات','کارمزد بانکی','خدمات فروش','حقوق',
-    'نمایندگیها','هزینه تعمیرات و نگهداری ساختمان','هزینه تعمیرات و نگهداری اثاثه',
-    'تنخواه','خدمات پلاک-کارت هوشمند','هزینه تعمیرات و نگهداری ماشین آلات','انتقالی(بانک)',
-    'اموال','تعمیرات نگهداری تاسیسات','حسابهای دریافتنی ازکارکنان','دشارژ'
+    'کرایه حمل','ایاب و ذهاب','اثاثه و ملزومات مصرفی','آب، برق، گاز و سوخت مصرفی',
+    'تلفن، پست و تلگراف','آبدارخانه، مراسم و تشریفات','مطبوعات','حق‌الزحمه مشاوران و کارشناسان',
+    'هزینه تحقیقات و آزمایشگاه','هزینه‌های شارژ ساختمان','کمک به سازمان‌ها و مراکز دولتی',
+    'حق عضویت در سازمان‌ها','ثبتی، محضری و حقوقی','فضای سبز','سیستم‌ها و کامپیوتر',
+    'تست و محیط زیست و اخذ ISO','اجاره محل','ورزشی','سفر و مأموریت','هزینه‌های خودرو',
+    'خدمات غیرتولیدی','هزینه‌های گمرکی و ترخیص','هزینه حسابرسی','هزینه بیمه',
+    'مالیات‌های متفرقه','هزینه مالی فروش','هزینه‌های پرسنلی','مواد مصرفی تولید',
+    'هزینه تعمیرات و نگهداری وسایل نقلیه','مالیات','کارمزد بانکی','خدمات فروش','حقوق',
+    'نمایندگی‌ها','هزینه تعمیرات و نگهداری ساختمان','هزینه تعمیرات و نگهداری اثاثه',
+    'تنخواه','خدمات پلاک و کارت هوشمند','هزینه تعمیرات و نگهداری ماشین‌آلات','انتقالی (بانک)',
+    'اموال','تعمیرات و نگهداری تأسیسات','حساب‌های دریافتنی از کارکنان','دشارژ'
   ]);
   for (const name of ['counterparty','cost_center','document_no','notes']) assert.equal(form.elements.namedItem(name), null);
   assert.equal(form.elements.description.required, false);
@@ -156,6 +156,41 @@ test('petty cash offers accounting expense factors in order and keeps receipts s
   assert.equal(saved.body.description, ''); assert.equal(saved.body.entry_type, 'receipt'); assert.equal(saved.body.category, 'واریز تنخواه'); assert.equal(saved.body.amount, '1234567');
   for (const name of ['counterparty','cost_center','document_no','notes']) assert.equal(name in saved.body, false);
   assert.equal(f.d.querySelector('#pettyCashDialog').open, false); assert.deepEqual(f.errors, []);
+});
+
+test('fixed category picker normalizes saved labels, preserves legacy edits and rejects new arbitrary values', async t => {
+ const rows=[
+  {id:'old-spelling',version:1,entry_no:1,event_date:'2026-12-01',entry_type:'expense',amount:'1200',category:'هزینه های خودرو',responsible_id:'test-manager',payment_method:'کارت',status:'active'},
+  {id:'old-category',version:1,entry_no:2,event_date:'2026-12-02',entry_type:'expense',amount:'700',category:'بنزین',responsible_id:'test-manager',payment_method:'کارت',status:'active'}
+ ];
+ const f=await fixture({tables:{petty_cash_entries:rows,petty_cash_attachments:[]}});t.after(()=>f.dispose());
+ await f.open('pettyCash');await until(()=>f.d.querySelector('[data-detail="old-spelling"]'));
+ assert.match(f.d.querySelector('[data-entry="old-spelling"]').textContent,/هزینه‌های خودرو/);
+ for(const [id,expected] of [['old-spelling','هزینه‌های خودرو'],['old-category','بنزین']]){
+  f.d.querySelector(`[data-detail="${id}"]`).click();f.d.querySelector('#pettyCashDetail [data-edit]').click();
+  const form=f.d.querySelector('#pettyCashDialog form'),trigger=f.d.querySelector('#cashCategoryTrigger');
+  assert.equal(form.elements.category.value,expected);assert.equal(trigger.textContent,expected);
+  trigger.click();
+  assert.equal(f.d.querySelectorAll('#cashCategoryMenu [role=option]').length,44);
+  assert.equal(f.d.querySelector('#cashCategoryMenu').textContent.includes('بنزین'),false);
+  trigger.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  assert.equal(f.d.querySelector('#cashCategoryMenu').hidden,true);
+  assert.equal(f.d.querySelector('#pettyCashDialog').open,true);
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(f.calls.findLast(c=>c.endpoint==='petty_cash_entries'&&c.method==='PATCH').body.category,expected);
+ }
+ f.d.querySelector('#addCashEntry').click();
+ const form=f.d.querySelector('#pettyCashDialog form'),trigger=f.d.querySelector('#cashCategoryTrigger');
+ trigger.click();
+ for(const key of ['Home','ArrowDown','Enter'])trigger.dispatchEvent(new f.w.KeyboardEvent('keydown',{key,bubbles:true}));
+ assert.equal(form.elements.category.value,'ایاب و ذهاب');assert.equal(trigger.textContent,'ایاب و ذهاب');
+ assert.equal(f.d.querySelector('#cashCategoryMenu').hidden,true);
+ form.elements.category.add(new f.w.Option('عنوان خارج از فهرست','unapproved',true,true));
+ form.elements.amount.value='2500';form.elements.amount.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+ await form.onsubmit({preventDefault(){}});
+ assert.match(form.querySelector('.form-error').textContent,/فهرست ثابت/);
+ assert.equal(f.calls.some(c=>c.endpoint==='petty_cash_entries'&&c.method==='POST'),false);
+ assert.deepEqual(f.errors,[]);
 });
 
 test('petty cash displays newest active events first with matching sequential rows and category workbook',async t=>{

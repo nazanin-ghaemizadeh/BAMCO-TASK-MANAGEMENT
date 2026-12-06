@@ -11,6 +11,29 @@
 #pettyCashDialog [data-cash-file-name]{font-weight:400;overflow-wrap:anywhere;unicode-bidi:plaintext;min-width:0}
 #pettyCashDialog .cash-file-picker small{color:#527065}
 
+/* A fixed-choice picker contained by the financial event dialog. */
+#pettyCashDialog{box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto}
+#pettyCashDialog .cash-form{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pettyCashDialog .cash-form>label,#pettyCashDialog .cash-category-field{min-width:0}
+#pettyCashDialog .cash-category-field{display:flex;flex-direction:column;gap:5px}
+#pettyCashDialog .cash-category-picker{position:relative;min-width:0}
+#pettyCashDialog .cash-category-native{position:absolute;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
+html body #pettyCashDialog .cash-category-trigger{position:relative;display:block!important;box-sizing:border-box;width:100%;min-width:0;min-height:38px;padding:7px 12px 7px 32px!important;border:1px solid #b9cec4;border-radius:8px;background:#fff;color:#254d40;font:inherit;line-height:1.5;text-align:right!important;text-align-last:right!important;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#pettyCashDialog .cash-category-trigger::after{content:'';position:absolute;left:13px;top:calc(50% - 4px);width:6px;height:6px;border-bottom:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(-45deg)}
+#pettyCashDialog .cash-category-trigger[aria-expanded=true]::after{top:calc(50% - 1px);transform:rotate(135deg)}
+#pettyCashDialog .cash-category-trigger:is(:focus-visible,[aria-expanded=true]){outline:2px solid #31785e;outline-offset:2px}
+#pettyCashDialog .cash-category-trigger.is-placeholder{color:#71847c}
+#pettyCashDialog .cash-category-trigger:disabled{opacity:1;background:#f3f7f5;cursor:default}
+#pettyCashDialog .cash-category-trigger:disabled::after{display:none}
+#pettyCashDialog .cash-category-menu{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:40;box-sizing:border-box;min-width:0;max-height:260px;padding:5px;border:1px solid #bdd3c8;border-radius:10px;background:#fff;box-shadow:0 10px 24px #123e2d26;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8eb3a1 #f2f7f4;scrollbar-gutter:stable}
+#pettyCashDialog .cash-category-menu[hidden]{display:none!important}
+#pettyCashDialog .cash-category-menu.opens-up{top:auto;bottom:calc(100% + 6px)}
+#pettyCashDialog .cash-category-menu [role=option]{position:relative;box-sizing:border-box;padding:8px 10px 8px 27px;border-radius:6px;color:#294c3f;font:inherit;line-height:1.5;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#pettyCashDialog .cash-category-menu [role=option]:is(:hover,.is-active){background:#edf5f0}
+#pettyCashDialog .cash-category-menu [aria-selected=true]{background:#e0f0e7;color:#146044;font-weight:700}
+#pettyCashDialog .cash-category-menu [aria-selected=true]::after{content:'✓';position:absolute;left:9px;top:8px}
+@media(max-width:700px){#pettyCashDialog .cash-form{grid-template-columns:minmax(0,1fr)}}
+
 /* Mileage costs use the same financial report layout. */
 #mileageCostsView{height:100%;min-height:0}
 
