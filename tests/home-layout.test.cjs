@@ -15,7 +15,7 @@ const catalogGroups=[
  ['delivery',['pettyCash','invoices']],
  ['vehicle',['vehiclePermanent','vehicleTemporary','parts','tools']],
  ['conversations',['groupChat','directMessages','taskChats']],
- ['resources',['documents','sitesAccess','lettersIncoming','lettersOutgoing','userGuide']],
+ ['resources',['documents','sitesAccess','lettersIncoming','lettersOutgoing','lettersExecutive','userGuide']],
  ['personal',['notes','voiceAssistant']]
 ].map(([key,routes])=>({key,routes}));
 

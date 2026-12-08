@@ -15,7 +15,7 @@ const ROUTES={
  settings:'settings',alertSettings:'settings',emailSettings:'settings',kanban:'kanban',archive:'archive',taskTimeline:'taskTimeline',
  approvals:'approvals',requestHistory:'requestHistory',projects:'projects',vehiclePermanent:'vehiclePermanent',vehicleTemporary:'vehicleTemporary',
  parts:'parts',tools:'tools',groupChat:'groupChat',directMessages:'directMessages',taskChats:'taskChats',documents:'documents',testReports:'documents',
- emissionTests:'emissionTests',fuelEconomyGrade:'fuelEconomyGrade',ovenAnalysis:'ovenAnalysis',statisticalProcessControl:'statisticalProcessControl',sitesAccess:'sitesAccess',lettersIncoming:'letters',lettersOutgoing:'letters',userGuide:'userGuide',phoneBook:'phonebook',notes:'notes',voiceAssistant:'voiceAssistant'
+ emissionTests:'emissionTests',fuelEconomyGrade:'fuelEconomyGrade',ovenAnalysis:'ovenAnalysis',statisticalProcessControl:'statisticalProcessControl',sitesAccess:'sitesAccess',lettersIncoming:'letters',lettersOutgoing:'letters',lettersExecutive:'letters',userGuide:'userGuide',phoneBook:'phonebook',notes:'notes',voiceAssistant:'voiceAssistant'
 };
 const INTERNAL=new Set(['alertSettings','emailSettings']);
 const ADMIN_ONLY=new Set(['templates','accessMatrix']);

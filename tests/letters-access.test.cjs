@@ -31,3 +31,24 @@ test('a failed canonical access refresh fails closed and blocks a direct route',
  assert.equal(f.w.BamcoNavigation.navigate('lettersIncoming'),false);
  assert.deepEqual(f.errors,[]);
 });
+
+test('executive correspondence uses the outgoing toolbar and only shows executive records',async t=>{
+ const records=['incoming','outgoing','executive'].map(direction=>({
+  id:direction,direction,letter_number:'100',letter_date:'1405/09/17',recipient:'گیرنده',subject:direction
+ }));
+ const f=await fixture({tables:{letters:records}});t.after(()=>f.dispose());
+ await f.open('lettersExecutive');
+ const view=f.d.querySelector('#lettersExecutiveView');
+ await until(()=>view.querySelector('[data-letter-row="executive"]'));
+ assert.equal(view.querySelector('.letters-heading h3').textContent,'نامه‌های مدیریت عامل');
+ assert.deepEqual([...view.querySelectorAll('[data-letter-row]')].map(row=>row.dataset.letterRow),['executive']);
+ assert.deepEqual([...view.querySelectorAll('[data-letter-action]')].map(button=>button.dataset.letterAction),
+  [...f.d.querySelectorAll('#lettersOutgoingView [data-letter-action]')].map(button=>button.dataset.letterAction));
+ const search=view.querySelector('[data-letter-search]');
+ search.value='outgoing';
+ search.dispatchEvent(new f.w.Event('input'));
+ assert.equal(view.querySelectorAll('[data-letter-row]').length,0);
+ await f.open('lettersOutgoing');
+ assert(f.d.querySelector('#lettersOutgoingView [data-letter-row="outgoing"]'));
+ assert.deepEqual(f.errors,[]);
+});

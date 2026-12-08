@@ -20,7 +20,7 @@
     { key: 'vehicle', title: 'مدیریت منابع', icon: '◇', routes: ['vehiclePermanent', 'vehicleTemporary', 'parts', 'tools'] },
     { key: 'conversations', title: 'گفتگوها', icon: '☵', routes: ['groupChat', 'directMessages', 'taskChats'] },
     { key: 'resources', title: 'اسناد و سامانه‌ها', icon: '▧', routes: ['documents', 'testReports', 'sitesAccess', 'userGuide'] },
-    { key: 'correspondence', title: 'مکاتبات', icon: '✉', routes: ['lettersIncoming', 'lettersOutgoing'] },
+    { key: 'correspondence', title: 'مکاتبات', icon: '✉', routes: ['lettersIncoming', 'lettersOutgoing', 'lettersExecutive'] },
     { key: 'phonebook', title: 'دفتر تلفن', icon: '☎', routes: ['phoneBook'] },
     { key: 'paintThermal', title: 'پایش حرارتی سالن رنگ', icon: '♨', routes: ['ovenAnalysis'] },
     { key: 'statisticalQuality', title: 'کنترل آماری کیفیت', icon: '▥', routes: ['statisticalProcessControl'] },
@@ -41,7 +41,7 @@
     'pettyCash', 'mileageCosts', 'invoices',
     'vehiclePermanent', 'vehicleTemporary', 'parts', 'tools',
     'groupChat', 'directMessages', 'taskChats',
-    'documents', 'testReports', 'sitesAccess', 'lettersIncoming', 'lettersOutgoing', 'userGuide', 'phoneBook',
+    'documents', 'testReports', 'sitesAccess', 'lettersIncoming', 'lettersOutgoing', 'lettersExecutive', 'userGuide', 'phoneBook',
     'ovenAnalysis', 'statisticalProcessControl', 'emissionTests', 'fuelEconomyGrade',
     'notes', 'voiceAssistant'
   ]);
@@ -87,6 +87,7 @@
     ['sitesAccess', 'sitesAccess', 'سایت‌ها و دسترسی‌ها'],
     ['lettersIncoming', 'letters', 'نامه‌های ورودی'],
     ['lettersOutgoing', 'letters', 'نامه‌های خروجی'],
+    ['lettersExecutive', 'letters', 'نامه‌های مدیریت عامل'],
     ['userGuide', 'userGuide', 'راهنمای استفاده سامانه'],
     ['phoneBook', 'phonebook', 'دفتر تلفن'],
     ['ovenAnalysis', 'ovenAnalysis', 'تحلیل دمای کوره'],
@@ -108,7 +109,7 @@
   const standaloneLayoutRoutes = Object.freeze(new Set(['projects', 'parts', 'invoices', 'organization', 'tools', 'accessMatrix', 'vehiclePermanent', 'vehicleTemporary', 'testReports', 'ovenAnalysis', 'statisticalProcessControl', 'emissionTests']));
   // These routes render their own table, toolbar and loading states. Shared
   // presentation engines must not rewrite their DOM while they are active.
-  const featureOwnedRoutes = Object.freeze(new Set(['accessMatrix', 'tools', 'vehiclePermanent', 'vehicleTemporary', 'lettersIncoming', 'lettersOutgoing', 'pettyCash', 'mileageCosts', 'invoices', 'testReports', 'ovenAnalysis', 'statisticalProcessControl', 'emissionTests']));
+  const featureOwnedRoutes = Object.freeze(new Set(['accessMatrix', 'tools', 'vehiclePermanent', 'vehicleTemporary', 'lettersIncoming', 'lettersOutgoing', 'lettersExecutive', 'pettyCash', 'mileageCosts', 'invoices', 'testReports', 'ovenAnalysis', 'statisticalProcessControl', 'emissionTests']));
   // Standalone layouts own their toolbar. The interior reconciler still
   // guarantees a native return control inside those toolbars.
   const noHomeReturnRoutes = new Set(['projects', 'invoices']);

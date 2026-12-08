@@ -35,10 +35,10 @@ test('people access matrix mirrors aliases and saves through the canonical acces
       'گزارش تنخواه', 'صورتحساب‌ها و تعهدات مالی',
       'تحویل دائم خودرو', 'تحویل موقت خودرو', 'مدیریت قطعات', 'مدیریت ابزار',
       'گفت‌وگوی عمومی و گروه‌ها', 'گفت‌وگوی خصوصی', 'گفت‌وگوی مرتبط با وظیفه',
-      'فرم‌ها و مستندات', 'گزارش آزمون', 'سایت‌ها و دسترسی‌ها', 'راهنمای استفاده سامانه', 'نامه‌های ورودی', 'نامه‌های خروجی', 'دفتر تلفن', 'تحلیل دمای کوره', 'کنترل آماری فرایند', 'اشک و لبخند', 'تعیین گرید آلایندگی و مصرف سوخت و انرژی', 'یادداشت‌ها', 'دستیار هوشمند'
+      'فرم‌ها و مستندات', 'گزارش آزمون', 'سایت‌ها و دسترسی‌ها', 'راهنمای استفاده سامانه', 'نامه‌های ورودی', 'نامه‌های خروجی', 'نامه‌های مدیریت عامل', 'دفتر تلفن', 'تحلیل دمای کوره', 'کنترل آماری فرایند', 'اشک و لبخند', 'تعیین گرید آلایندگی و مصرف سوخت و انرژی', 'یادداشت‌ها', 'دستیار هوشمند'
     ];
     const actualTabs = [...f.d.querySelectorAll('.access-matrix-route > th > span')].map(cell => cell.textContent.trim());
-    assert.equal(actualTabs.length, 40, 'ماتریس همهٔ تب‌های قابل‌واگذاری را دارد و دسترسی مدیر سامانه را فهرست نمی‌کند');
+    assert.equal(actualTabs.length, expectedTabs.length, 'ماتریس همهٔ تب‌های قابل‌واگذاری را دارد و دسترسی مدیر سامانه را فهرست نمی‌کند');
     assert.deepEqual(actualTabs, expectedTabs, 'عنوان و ترتیب تب‌های قابل‌واگذاری دقیقاً با صفحهٔ اصلی یکسان است');
     assert.equal(actualTabs.includes('دسترسی‌ها'), false, 'تب دسترسی مدیر سامانه داخل ماتریس قابل‌واگذاری نیست');
     assert.equal(f.d.querySelector('.access-matrix-table').textContent.includes('قالب‌ها'), false);
@@ -67,7 +67,7 @@ test('people access matrix mirrors aliases and saves through the canonical acces
     assert.ok([...f.d.querySelectorAll('[data-access-feature="documents"][data-access-user="test-owner"]')].every(button => button.getAttribute('aria-pressed') === 'true'));
 
     const letterCells = [...f.d.querySelectorAll('[data-access-feature="letters"][data-access-user="test-owner"]')];
-    assert.equal(letterCells.length, 2, 'نامه‌های ورودی و خروجی یک منبع دسترسی مشترک دارند');
+    assert.equal(letterCells.length, 3, 'هر سه بخش مکاتبات یک منبع دسترسی مشترک دارند');
     const tableBeforeToggle = f.d.querySelector('.access-matrix-table');
     letterCells[0].click();
     assert.equal(f.d.querySelector('.access-matrix-table'), tableBeforeToggle, 'تغییر تیک جدول را بازسازی و اسکرول را صفر نمی‌کند');
