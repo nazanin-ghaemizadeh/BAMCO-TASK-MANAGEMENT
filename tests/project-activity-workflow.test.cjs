@@ -5,7 +5,7 @@ const { JSDOM } = require('jsdom');
 
 const pause = () => new Promise(resolve => setTimeout(resolve, 0));
 
-async function setup({ projects, items, rpcResult = { applied_directly: false } }) {
+async function setup({ projects, items, rpcResult = { applied_directly: false }, systemManager = false }) {
   const dom = new JSDOM('<section id="projectsView"><div id="projectFeatureRoot"></div></section>', { url: 'https://example.test/', runScripts: 'outside-only' });
   const w = dom.window, registered = new Map(), calls = [], notices = [];
   w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -17,12 +17,13 @@ async function setup({ projects, items, rpcResult = { applied_directly: false } 
     profiles: [{ id: 'expert', display_name: 'کارشناس', active: true }]
   };
   w.BamcoNavigation = { registerView: (id, options) => registered.set(id, options) };
+  w.BamcoAccess = { isSystemManager: () => systemManager };
   const tables = { projects, project_items: items, project_dependencies: [] };
   w.bamcoEnterprise = {
     q: (selector, root = w.document) => root.querySelector(selector), esc: String, fa: String,
     date: value => value || '—', dateTime: value => value || '—', progress: () => '', statusText: String,
     fetchRows: async table => tables[table] || [], insert: async (table, payload) => { tables[table].push({ id: 1000 + tables[table].length, ...payload }); return tables[table].slice(-1); },
-    update: async () => [], removeRows: async () => [], rpc: async (name, payload) => { calls.push({ name, payload }); return rpcResult; },
+    update: async () => [], removeRows: async () => [], rpc: async (name, payload) => { calls.push({ name, payload }); return typeof rpcResult === 'function' ? rpcResult(name, payload, tables) : rpcResult; },
     setBusy: () => {}, notify: (message, error = false) => notices.push({ message, error })
   };
   w.eval(fs.readFileSync('assets/js/project-management.js', 'utf8'));
@@ -115,4 +116,24 @@ test('project deletion submits one approval request and leaves its activities vi
   assert.equal(f.tables.projects.length, 1);
   assert.equal(f.tables.project_items.length, 1);
   assert.match(f.notices.at(-1).message, /برای تأیید بالادست ارسال شد/);
+});
+
+
+test('system manager confirms direct deletion and sees the applied result', async t => {
+  const f = await setup({
+    projects: [{ id: 15, title: 'پروژه گروهی', project_code: 'P-15', owner_id: 'expert', status: 'ثبت شده' }],
+    items: [{ id: 151, project_id: 15, item_type: 'activity', title: 'فعالیت اول', task_id: 500 }],
+    systemManager: true,
+    rpcResult: (_, __, tables) => { tables.projects = []; tables.project_items = []; return 744; }
+  });
+  t.after(() => f.dom.window.close());
+  let confirmation = '';
+  f.w.bamcoConfirm = async message => { confirmation = message; return true; };
+  f.d.querySelector('[data-project-select="15"]').click();
+  f.d.querySelector('[data-project-action="delete"]').click();
+  await pause();
+  assert.match(confirmation, /تسک‌های وابسته حذف شوند/);
+  assert.doesNotMatch(confirmation, /بالادست/);
+  assert.equal(f.w.bamcoProjects.model.selected, null);
+  assert.equal(f.notices.at(-1).message, 'پروژه و تسک‌های وابسته حذف شدند.');
 });
