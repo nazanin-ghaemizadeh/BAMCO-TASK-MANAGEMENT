@@ -11,11 +11,11 @@ const {fixture,until,pause}=require('./helpers/app-fixture.cjs');
 const ROUTES={
  people:'people',accessMatrix:'settings',organization:'organization',activeSessions:'activeSessions',loginActivity:'loginActivity',
  messages:'messages',messageCenter:'messageCenter',sentMessages:'sentMessages',templates:'templates',stickers:'stickers',
- dashboard:'dashboard',performanceReport:'performanceReport',pettyCash:'pettyCash',invoices:'invoices',systemOptions:'systemOptions',
+ dashboard:'dashboard',performanceReport:'performanceReport',pettyCash:'pettyCash',mileageCosts:'mileageCosts',invoices:'invoices',systemOptions:'systemOptions',
  settings:'settings',alertSettings:'settings',emailSettings:'settings',kanban:'kanban',archive:'archive',taskTimeline:'taskTimeline',
  approvals:'approvals',requestHistory:'requestHistory',projects:'projects',vehiclePermanent:'vehiclePermanent',vehicleTemporary:'vehicleTemporary',
  parts:'parts',tools:'tools',groupChat:'groupChat',directMessages:'directMessages',taskChats:'taskChats',documents:'documents',testReports:'documents',
- emissionTests:'emissionTests',fuelEconomyGrade:'fuelEconomyGrade',ovenAnalysis:'ovenAnalysis',statisticalProcessControl:'statisticalProcessControl',sitesAccess:'sitesAccess',lettersIncoming:'letters',lettersOutgoing:'letters',userGuide:'userGuide',phoneBook:'phonebook',notes:'notes',voiceAssistant:'voiceAssistant'
+ emissionTests:'emissionTests',fuelEconomyGrade:'fuelEconomyGrade',ovenAnalysis:'ovenAnalysis',statisticalProcessControl:'statisticalProcessControl',sitesAccess:'sitesAccess',lettersIncoming:'letters',lettersOutgoing:'letters',lettersExecutive:'letters',userGuide:'userGuide',phoneBook:'phonebook',notes:'notes',voiceAssistant:'voiceAssistant'
 };
 const INTERNAL=new Set(['alertSettings','emailSettings']);
 const ADMIN_ONLY=new Set(['templates','accessMatrix']);
@@ -39,7 +39,7 @@ async function owner(t,initial=FEATURES.map(key=>grant(key))){
 
 // CSS/layout is asserted separately in browser/check_access_visibility.py,
 // which runs real Chromium with the shipped HTML, styles and JS bundle.
-test('visibility inventory covers all 45 routes, 40 grantable cards, 43 nav entries and 15 parent groups',async t=>{
+test('visibility inventory covers all 46 routes, 42 grantable cards, 44 nav entries and 15 parent groups',async t=>{
  const f=await owner(t),catalog=f.w.BamcoNavigationCatalog;
  assert.deepEqual(Object.fromEntries(Object.entries(catalog.byRoute).map(([key,r])=>[key,r.featureKey])),ROUTES);
  assert.deepEqual([...catalog.accessMatrixRoutes].sort(),[...GRANTABLE].sort());
@@ -98,7 +98,7 @@ test('all granted routes open through source navigation and direct navigation wi
  await home(f);assert.equal(f.w.BamcoNavigation.navigate('templates'),false,'non-admin cannot open the admin-only template editor');assert.deepEqual(visibleViews(f),['homeView']);
 });
 
-test('missing and explicitly denied grants hide all cards and reject all 43 direct routes',async t=>{
+test('missing and explicitly denied grants hide all cards and reject all direct routes',async t=>{
  const f=await owner(t,[]);
  for(const rows of [[],FEATURES.map(key=>({...grant(key,false),effect:'deny'}))]){
   await f.setGrants(rows);

@@ -27,7 +27,7 @@ html body #appView#appView#appView#appView#appView .view:has(table) :is(.bamco-p
   text-align:right!important;
 }
 html body #appView#appView #pettyCashView:has(table) .cash-panel {height:100dvh!important;min-height:0!important;gap:0!important}
-html body #appView#appView :is(#lettersIncomingView,#lettersOutgoingView):has(table) .letters-heading {order:-1!important}
+html body #appView#appView :is(#lettersIncomingView,#lettersOutgoingView,#lettersExecutiveView):has(table) .letters-heading {order:-1!important}
 
 /* Vehicle registers inject older card and search styles after the main bundle. */
 html body #appView#appView#appView#appView#appView .view.vehicle-view:is(:has(table),.tool-register):not(.hidden) {
