@@ -62,8 +62,7 @@ function onAppState(){
 document.addEventListener('click',event=>{
   const button=event.target.closest?.('#nav button[data-view]');
   if(!button)return;
-  if(button.dataset.view==='documents')void window.bamcoDocumentsSites?.refreshDocuments?.(warmedUser!==userId());
-  else if(button.dataset.view==='sitesAccess')void window.bamcoDocumentsSites?.refreshSites?.(warmedUser!==userId());
+  if(button.dataset.view==='sitesAccess')void window.bamcoDocumentsSites?.refreshSites?.(warmedUser!==userId());
   else if(button.dataset.view==='people')void warmAvatars(warmedUser!==userId());
 },true);
 const app=q('#appView');

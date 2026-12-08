@@ -137,10 +137,10 @@ test('documents and sites join the standard home card and interior command bar',
   const interior=fs.readFileSync(path.join(ROOT,'assets/js/interior-ui.js'),'utf8');
   const css=fs.readFileSync(path.join(ROOT,'assets/css/documents-sites.css'),'utf8');
   assert.match(sidebar,/BamcoNavigationCatalog/);
-  assert.match(catalog,/key: 'resources'[\s\S]*'documents', 'testReports', 'sitesAccess', 'lettersIncoming', 'lettersOutgoing', 'lettersExecutive', 'userGuide'/);
+  assert.match(catalog,/key: 'resources'[\s\S]*'documents', 'permits', 'testReports', 'sitesAccess', 'lettersIncoming', 'lettersOutgoing', 'lettersExecutive', 'userGuide'/);
   assert.match(home,/catalog\?\.groups/);
   assert.match(interior,/feature-toolbar-actions/);
-  assert.match(css,/#documentsView,#sitesAccessView/);
+  assert.match(css,/#documentsView,#permitsView,#sitesAccessView/);
   assert.match(css,/feature-toolbar-actions\.bamco-command-bar/);
   assert.match(css,/\.content-back\{order:-100/);
 });
@@ -192,4 +192,43 @@ test('PDF opens a synchronous standalone Chrome tab, receives authenticated byte
   payload='{"error":"not a PDF"}';w.document.querySelector('[data-doc-preview]').click();await new Promise(r=>setTimeout(r,20));
   assert.equal(w.document.querySelector('.feature-pdf-preview'),null);assert.equal(opened[1].closed,true);assert.match(notices.at(-1),/PDF معتبر نیست/);
  }finally{w.close()}
+});
+
+test('permits share document cards and unchanged access does not reload the library', async () => {
+  const dom = new JSDOM(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), {
+    url: 'https://example.test/', runScripts: 'outside-only'
+  });
+  const ctx = dom.getInternalVMContext();
+  let documentReads = 0;
+  Object.assign(ctx, {
+    state: { token: 'token', user: { id: 'user-a' } },
+    BamcoAccess: { can: key => key === 'documents', isReady: () => true },
+    selectAll: async table => {
+      if (table === 'document_categories') return [{ id: 1, title: 'فرم‌ها' }, { id: 2, title: 'مجوزها' }];
+      documentReads++;
+      return [
+        { id: 10, category_id: 1, title: 'فرم آزمون', original_file_name: 'form.pdf' },
+        { id: 20, category_id: 2, title: 'مجوز آزمون', original_file_name: 'permit.pdf' }
+      ];
+    }
+  });
+  try {
+    vm.runInContext(fs.readFileSync(featurePath, 'utf8'), ctx);
+    dom.window.dispatchEvent(new dom.window.Event('bamco:feature-access-changed'));
+    await ctx.bamcoDocumentsSites.refreshDocuments();
+    const forms = ctx.document.querySelector('#documentsFeatureBody');
+    const permits = ctx.document.querySelector('#permitsFeatureBody');
+    assert.equal(forms.querySelector('.feature-document-row').dataset.documentId, '10');
+    assert.equal(permits.querySelector('.feature-document-row').dataset.documentId, '20');
+    assert.ok(permits.querySelector('[data-doc-upload="2"]'));
+    const card = forms.firstElementChild;
+    dom.window.dispatchEvent(new dom.window.Event('bamco:feature-access-changed'));
+    await ctx.bamcoDocumentsSites.refreshDocuments();
+    assert.equal(forms.firstElementChild, card);
+    assert.equal(documentReads, 1);
+    await ctx.bamcoDocumentsSites.refreshDocuments(true);
+    assert.equal(documentReads, 2);
+  } finally {
+    dom.window.close();
+  }
 });

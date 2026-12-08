@@ -26,8 +26,8 @@
   }catch{}})();
   </script>
   <script defer src="assets/js/app-update.js?v=2026.11.28.2"></script>
-<link rel="preload" href="assets/css/bamco.bundle.css?v=a004e01de43f6e4a" as="style">
-<link id="bamcoAppStyles" rel="stylesheet" href="assets/css/bamco.bundle.css?v=a004e01de43f6e4a" media="print">
+<link rel="preload" href="assets/css/bamco.bundle.css?v=8209f843ae06b519" as="style">
+<link id="bamcoAppStyles" rel="stylesheet" href="assets/css/bamco.bundle.css?v=8209f843ae06b519" media="print">
 <script defer src="assets/js/department-entry.js?v=2026.11.28.2"></script>
 <style id="entryCritical">html,body{margin:0;min-height:100%;background:#f4f8f5}
 html,body{margin:0;min-height:100%;background:#f4f8f5}
@@ -231,6 +231,7 @@ html body #loginView #loginForm #loginError:not(:empty){display:block!important;
         <button data-view="approvals" id="approvalsNav" class="hidden"><b>✓</b><span>تأیید درخواست‌ها</span><i id="approvalBadge"></i></button>
         <button data-view="requestHistory" id="requestHistoryNav"><b>◷</b><span>سوابق درخواست‌ها</span></button>
         <button data-view="documents" id="documentsNav"><b>▧</b><span>فرم‌ها و مستندات</span></button>
+        <button data-view="permits" id="permitsNav"><b>▧</b><span>مجوزها</span></button>
         <button data-view="testReports" id="testReportsNav"><b>▥</b><span>گزارش آزمون</span></button>
         <button data-view="sitesAccess" id="sitesAccessNav"><b>⌁</b><span>سایت‌ها و دسترسی‌ها</span></button>
         <button data-view="lettersIncoming" id="lettersIncomingNav" class="hidden"><b>↘</b><span>نامه‌های ورودی</span></button>
@@ -298,6 +299,10 @@ html body #loginView #loginForm #loginError:not(:empty){display:block!important;
       <section id="documentsView" class="view hidden">
         <div class="feature-toolbar"><div><h3>فرم‌ها و مستندات</h3><p>کتابخانه امن فایل‌های سازمانی</p></div><div class="feature-toolbar-actions"><input id="documentsSearch" type="search" placeholder="جست‌وجو در مستندات…"><button id="documentsRefresh" class="ghost">تازه‌سازی</button><button id="addDocumentCategory" class="primary hidden">دسته‌بندی جدید</button></div></div>
         <div id="documentsFeatureBody"></div>
+      </section>
+      <section id="permitsView" class="view hidden">
+        <div class="feature-toolbar"><div><h3>مجوزها</h3></div><div class="feature-toolbar-actions"><input id="permitsSearch" type="search" placeholder="جست‌وجو در مجوزها…"><button id="permitsRefresh" class="ghost">تازه‌سازی</button></div></div>
+        <div id="permitsFeatureBody"></div>
       </section>
       <section id="testReportsView" class="view hidden"><div id="testReportsRoot" class="enterprise-feature-root"></div></section>
       <section id="sitesAccessView" class="view hidden">
@@ -589,7 +594,7 @@ html body #loginView #loginForm .login-otp{
 
 </style>
 <script defer src="assets/js/auth-ui.js?v=2026.11.28.2" data-login-controls></script>
-<script defer src="assets/js/bamco.bundle.js?v=f2c8fa35024cb8ce"></script>
+<script defer src="assets/js/bamco.bundle.js?v=c95781929fc3c3f0"></script>
 <script defer src="assets/js/auth-session.js?v=2026.11.28.2"></script>
 <script defer src="assets/js/organization-consolidation.js?v=2026.11.28.2"></script>
 <script defer src="assets/js/paint-shop-navigation.js?v=2026.11.28.2&amp;emission=20261122.3"></script><script defer src="assets/js/launcher-icon-polish.js?v=2026.11.28.2"></script>

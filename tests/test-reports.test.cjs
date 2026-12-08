@@ -142,7 +142,7 @@ test('session change clears old cached report rows; disposal removes listeners a
 
 test('catalog aliases reports to documents and integrates resources navigation without new permissions', () => {
   const catalog = fs.readFileSync(path.join(__dirname, '../assets/js/navigation-registry.js'), 'utf8');
-  assert.match(catalog, /routes: \['documents', 'testReports', 'sitesAccess', 'userGuide'\]/);
+  assert.match(catalog, /routes: \['documents', 'permits', 'testReports', 'sitesAccess', 'userGuide'\]/);
   assert.match(catalog, /\['testReports', 'documents', 'گزارش آزمون'\]/);
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'); assert.match(html, /id="testReportsRoot" class="enterprise-feature-root"/);
   assert.doesNotMatch(source, /(?:insert|update)\('document_categories'/);

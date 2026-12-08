@@ -19,7 +19,7 @@
     { key: 'delivery', title: 'مدیریت مالی', icon: '▰', routes: ['pettyCash', 'mileageCosts', 'invoices'] },
     { key: 'vehicle', title: 'مدیریت منابع', icon: '◇', routes: ['vehiclePermanent', 'vehicleTemporary', 'parts', 'tools'] },
     { key: 'conversations', title: 'گفتگوها', icon: '☵', routes: ['groupChat', 'directMessages', 'taskChats'] },
-    { key: 'resources', title: 'اسناد و سامانه‌ها', icon: '▧', routes: ['documents', 'testReports', 'sitesAccess', 'userGuide'] },
+    { key: 'resources', title: 'اسناد و سامانه‌ها', icon: '▧', routes: ['documents', 'permits', 'testReports', 'sitesAccess', 'userGuide'] },
     { key: 'correspondence', title: 'مکاتبات', icon: '✉', routes: ['lettersIncoming', 'lettersOutgoing', 'lettersExecutive'] },
     { key: 'phonebook', title: 'دفتر تلفن', icon: '☎', routes: ['phoneBook'] },
     { key: 'paintThermal', title: 'پایش حرارتی سالن رنگ', icon: '♨', routes: ['ovenAnalysis'] },
@@ -41,7 +41,7 @@
     'pettyCash', 'mileageCosts', 'invoices',
     'vehiclePermanent', 'vehicleTemporary', 'parts', 'tools',
     'groupChat', 'directMessages', 'taskChats',
-    'documents', 'testReports', 'sitesAccess', 'lettersIncoming', 'lettersOutgoing', 'lettersExecutive', 'userGuide', 'phoneBook',
+    'documents', 'permits', 'testReports', 'sitesAccess', 'lettersIncoming', 'lettersOutgoing', 'lettersExecutive', 'userGuide', 'phoneBook',
     'ovenAnalysis', 'statisticalProcessControl', 'emissionTests', 'fuelEconomyGrade',
     'notes', 'voiceAssistant'
   ]);
@@ -83,6 +83,7 @@
     ['directMessages', 'directMessages', 'گفت‌وگوی خصوصی'],
     ['taskChats', 'taskChats', 'گفت‌وگوی مرتبط با وظیفه'],
     ['documents', 'documents', 'فرم‌ها و مستندات'],
+    ['permits', 'documents', 'مجوزها'],
     ['testReports', 'documents', 'گزارش آزمون'],
     ['sitesAccess', 'sitesAccess', 'سایت‌ها و دسترسی‌ها'],
     ['lettersIncoming', 'letters', 'نامه‌های ورودی'],
