@@ -35,8 +35,7 @@ function start(force=false){
   const api=window.bamcoDocumentsSites;
   void Promise.allSettled([
     api.refreshDocuments?.(force||changed),
-    api.refreshSites?.(force||changed),
-    window.bamcoFeatureStructure?.refreshCategories?.()
+    api.refreshSites?.(force||changed)
   ]);
   void warmAvatars(force||changed);
 }

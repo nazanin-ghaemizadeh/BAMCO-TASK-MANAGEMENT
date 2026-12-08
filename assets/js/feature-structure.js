@@ -2,15 +2,8 @@
   'use strict';
   const q = (s, r = document) => r?.querySelector(s);
   const qa = (s, r = document) => [...(r?.querySelectorAll(s) || [])];
-  const canDocuments = (action = 'view') => window.BamcoAccess?.can?.('documents', action) === true;
-  const denyDocuments = (action = 'view') => window.BamcoAccess?.denied?.('documents', action);
-  const requireDocuments = (action = 'view') => {
-    if (canDocuments(action)) return true;
-    denyDocuments(action);
-    return false;
-  };
   const openSites = new Set(), openCategories = new Set();
-  let categoryMap = new Map(), frame = 0, inboxFrame = 0;
+  let frame = 0, inboxFrame = 0;
 
   function disclosure(kind, id, open) {
     return `<button type="button" class="feature-disclosure" data-${kind}-toggle="${id}" aria-expanded="${open}" aria-label="${open ? 'بستن' : 'باز کردن'}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 7.5 4.5 4.5 4.5-4.5"/></svg></button>`;
@@ -24,56 +17,38 @@
       q('[data-site-toggle]', head)?.setAttribute('aria-expanded', String(open));
     });
   }
-  function depth(id, seen = new Set()) {
-    const row = categoryMap.get(String(id));
-    if (!row?.parent_id || seen.has(String(id))) return 0;
-    seen.add(String(id));
-    return 1 + depth(row.parent_id, seen);
-  }
-  function orderCategoryCards() {
-    const host = q('#documentsFeatureBody');
-    if (!host) return;
-    const cards = new Map(qa(':scope > .feature-category', host).map(card => [String(card.dataset.categoryId), card]));
-    if (!cards.size) return;
+  function enhanceCategoryHost(host) {
+    const current = qa(':scope > .feature-category', host);
+    const cards = new Map(current.map(card => [card.dataset.categoryId, card]));
     const children = new Map();
-    for (const [id, row] of categoryMap) {
-      const parent = row.parent_id && cards.has(String(row.parent_id)) ? String(row.parent_id) : '';
+    for (const card of current) {
+      const parent = cards.has(card.dataset.parentId) ? card.dataset.parentId : '';
       if (!children.has(parent)) children.set(parent, []);
-      children.get(parent).push(id);
+      children.get(parent).push(card);
     }
     const ordered = [], seen = new Set();
-    const visit = id => {
-      if (seen.has(id) || !cards.has(id)) return;
-      seen.add(id); ordered.push(cards.get(id));
-      (children.get(id) || []).forEach(visit);
-    };
-    (children.get('') || []).forEach(visit);
-    cards.forEach((_, id) => visit(id));
-    const current = qa(':scope > .feature-category', host);
-    if (ordered.some((card, index) => current[index] !== card)) ordered.forEach(card => host.append(card));
+    function visit(card, depth) {
+      if (seen.has(card)) return;
+      seen.add(card); ordered.push(card);
+      const id = card.dataset.categoryId, head = q(':scope > header', card), open = openCategories.has(id);
+      if (head) {
+        if (!q('[data-category-toggle]', head)) head.insertAdjacentHTML('afterbegin', disclosure('category', id, open));
+        card.classList.toggle('feature-collapsed', !open);
+        card.style.setProperty('--category-depth', String(depth));
+        const toggle = q('[data-category-toggle]', head);
+        toggle?.setAttribute('aria-expanded', String(open));
+        toggle?.setAttribute('aria-label', open ? 'بستن' : 'باز کردن');
+      }
+      (children.get(id) || []).forEach(child => visit(child, depth + 1));
+    }
+    (children.get('') || []).forEach(card => visit(card, 0));
+    current.forEach(card => visit(card, 0));
+    if (ordered.some((card, index) => current[index] !== card)) {
+      ordered.forEach(card => host.append(card));
+    }
   }
   function enhanceCategories() {
-    orderCategoryCards();
-    qa('#documentsFeatureBody .feature-category').forEach(card => {
-      const id = card.dataset.categoryId, head = q(':scope > header', card), open = openCategories.has(id);
-      if (!head) return;
-      if (!q('[data-category-toggle]', head)) head.insertAdjacentHTML('afterbegin', disclosure('category', id, open));
-      const actions = q('.feature-row-actions', head), addButton = q('[data-add-subcategory]', head);
-      if (canDocuments('create')) {
-        if (!addButton) actions?.insertAdjacentHTML('afterbegin', `<button class="ghost" data-add-subcategory="${id}">زیر‌دسته جدید</button>`);
-      } else addButton?.remove();
-      card.classList.toggle('feature-collapsed', !open);
-      card.style.setProperty('--category-depth', String(depth(id)));
-      q('[data-category-toggle]', head)?.setAttribute('aria-expanded', String(open));
-    });
-  }
-  async function refreshCategoryMap() {
-    if (!state?.token || !canDocuments('view')) { categoryMap = new Map(); schedule(); return; }
-    try {
-      const rows = await selectAll('document_categories', 'select=id,parent_id,title&order=sort_order.asc,id.asc');
-      categoryMap = new Map(rows.map(row => [String(row.id), row]));
-      schedule();
-    } catch {}
+    qa('#documentsFeatureBody,#permitsFeatureBody').forEach(enhanceCategoryHost);
   }
   function schedule() {
     if (frame) return;
@@ -103,38 +78,6 @@
     if (inboxFrame) return;
     inboxFrame = requestAnimationFrame(() => { inboxFrame = 0; normalizeInboxTaskIds(); });
   }
-  function ensureCategoryParent() {
-    const form = q('#docCategoryForm');
-    if (!form || form.elements.parent_id) return;
-    const label = document.createElement('label');
-    label.className = 'category-parent-field';
-    label.innerHTML = '<span dir="rtl">دسته مادر</span><select name="parent_id"><option value="">بدون دسته مادر</option></select>';
-    const labels = qa(':scope > label', form);
-    (labels[0] || q('.modal-head', form)).after(label);
-  }
-  function populateParent(selected = '') {
-    ensureCategoryParent();
-    const form = q('#docCategoryForm'), current = form.elements.id.value, select = form.elements.parent_id;
-    select.innerHTML = '<option value="">بدون دسته مادر</option>' + [...categoryMap.values()]
-      .filter(category => String(category.id) !== String(current))
-      .map(category => `<option value="${category.id}">${'— '.repeat(depth(category.id))}${String(category.title).replace(/[&<>"']/g, '')}</option>`).join('');
-    select.value = String(selected || '');
-  }
-  async function saveCategory(event) {
-    const form = event.target;
-    if (form.id !== 'docCategoryForm') return;
-    event.preventDefault(); event.stopImmediatePropagation();
-    const button = q('[type=submit]', form), id = form.elements.id.value, action = id ? 'edit' : 'create';
-    const payload = { title: form.elements.title.value.trim(), description: form.elements.description.value.trim() || null, parent_id: form.elements.parent_id.value ? Number(form.elements.parent_id.value) : null };
-    if (!payload.title || !requireDocuments(action)) return;
-    button.disabled = true;
-    try {
-      if (id) await update('document_categories', `id=eq.${encodeURIComponent(id)}`, payload);
-      else await insert('document_categories', { ...payload, sort_order: categoryMap.size, created_by: state.user.id });
-      q('#docCategoryDialog').close(); toast('دسته‌بندی ذخیره شد.'); q('#documentsRefresh')?.click();
-    } catch (error) { toast(error.message, true); }
-    finally { button.disabled = false; }
-  }
   async function openCashDashboard(mileage = false) {
     const report = mileage ? window.bamcoMileageCosts : window.bamcoPettyCash;
     if (report?.load) await report.load();
@@ -150,28 +93,16 @@
     if (site) { event.preventDefault(); event.stopPropagation(); const id = site.dataset.siteToggle; openSites.has(id) ? openSites.delete(id) : openSites.add(id); enhanceSites(); return; }
     const category = event.target.closest('[data-category-toggle]');
     if (category) { event.preventDefault(); event.stopPropagation(); const id = category.dataset.categoryToggle; openCategories.has(id) ? openCategories.delete(id) : openCategories.add(id); enhanceCategories(); return; }
-    const add = event.target.closest('[data-add-subcategory]');
-    if (add) { event.preventDefault(); if (!requireDocuments('create')) return; q('#addDocumentCategory')?.click(); populateParent(add.dataset.addSubcategory); return; }
     if (event.target.closest('#cashDashboardToggle, #mileageDashboardToggle')) { event.preventDefault(); event.stopImmediatePropagation(); void openCashDashboard(!!event.target.closest('#mileageDashboardToggle')); }
   }, true);
-  document.addEventListener('submit', saveCategory, true);
-  const categoryDialog = q('#docCategoryDialog');
-  if (categoryDialog) new MutationObserver(() => {
-    if (!categoryDialog.open) return;
-    const form = q('#docCategoryForm'), row = categoryMap.get(String(form?.elements?.id?.value || ''));
-    populateParent(row?.parent_id || '');
-  }).observe(categoryDialog, { attributes: true, attributeFilter: ['open'] });
-  const documents = q('#documentsFeatureBody'), sites = q('#sitesFeatureBody'), inbox = q('#messageList');
-  if (documents) new MutationObserver(schedule).observe(documents, { childList: true, subtree: true });
+  const sites = q('#sitesFeatureBody'), inbox = q('#messageList');
+  for(const documents of qa('#documentsFeatureBody,#permitsFeatureBody')) {
+    new MutationObserver(schedule).observe(documents, { childList: true, subtree: true });
+  }
   if (sites) new MutationObserver(schedule).observe(sites, { childList: true, subtree: true });
   if (inbox) new MutationObserver(scheduleInboxNormalization).observe(inbox, { childList: true, subtree: true });
   document.addEventListener('bamco-inbox-updated', scheduleInboxNormalization);
-  window.addEventListener('bamco:feature-access-changed', () => {
-    if (canDocuments('view')) void refreshCategoryMap();
-    else { categoryMap = new Map(); schedule(); }
-  });
-  q('#documentsRefresh')?.addEventListener('click', () => void refreshCategoryMap());
   window.addEventListener('focus', () => { schedule(); scheduleInboxNormalization(); });
-  window.bamcoFeatureStructure = { refreshCategories: refreshCategoryMap, schedule };
-  void refreshCategoryMap(); schedule(); scheduleInboxNormalization();
+  window.bamcoFeatureStructure = { schedule };
+  schedule(); scheduleInboxNormalization();
 })();

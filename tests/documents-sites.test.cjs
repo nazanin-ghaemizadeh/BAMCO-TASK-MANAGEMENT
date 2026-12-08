@@ -200,17 +200,33 @@ test('permits share document cards and unchanged access does not reload the libr
   });
   const ctx = dom.getInternalVMContext();
   let documentReads = 0;
+  const writes = [], categories = [
+    { id: 1, title: 'فرم‌ها', parent_id: null },
+    { id: 2, title: 'مجوزها', parent_id: null },
+    { id: 3, title: 'مجوزهای آزمون', parent_id: 2 },
+    { id: 4, title: 'مجوزهای تردد', parent_id: 2 }
+  ];
+  dom.window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  dom.window.HTMLDialogElement.prototype.close = function () { this.open = false; };
   Object.assign(ctx, {
     state: { token: 'token', user: { id: 'user-a' } },
     BamcoAccess: { can: key => key === 'documents', isReady: () => true },
     selectAll: async table => {
-      if (table === 'document_categories') return [{ id: 1, title: 'فرم‌ها' }, { id: 2, title: 'مجوزها' }];
+      if (table === 'document_categories') return [...categories];
       documentReads++;
       return [
         { id: 10, category_id: 1, title: 'فرم آزمون', original_file_name: 'form.pdf' },
-        { id: 20, category_id: 2, title: 'مجوز آزمون', original_file_name: 'permit.pdf' }
+        { id: 20, category_id: 3, title: 'مجوز آزمون', original_file_name: 'permit.pdf' }
       ];
-    }
+    },
+    insert: async (table, payload) => {
+      writes.push({ table, payload });
+      const row = { ...payload, id: 5 };
+      categories.push(row);
+      return [row];
+    },
+    rpc: async (name, payload) => writes.push({ name, payload }),
+    toast: () => {}
   });
   try {
     vm.runInContext(fs.readFileSync(featurePath, 'utf8'), ctx);
@@ -220,7 +236,10 @@ test('permits share document cards and unchanged access does not reload the libr
     const permits = ctx.document.querySelector('#permitsFeatureBody');
     assert.equal(forms.querySelector('.feature-document-row').dataset.documentId, '10');
     assert.equal(permits.querySelector('.feature-document-row').dataset.documentId, '20');
-    assert.ok(permits.querySelector('[data-doc-upload="2"]'));
+    assert.ok(permits.querySelector('[data-doc-upload="3"]'));
+    assert.ok(permits.querySelector('[data-cat-edit="3"]'));
+    assert.ok(permits.querySelector('[data-cat-delete="3"]'));
+    assert.equal(forms.querySelector('[data-category-id="3"]'), null);
     const card = forms.firstElementChild;
     dom.window.dispatchEvent(new dom.window.Event('bamco:feature-access-changed'));
     await ctx.bamcoDocumentsSites.refreshDocuments();
@@ -228,6 +247,22 @@ test('permits share document cards and unchanged access does not reload the libr
     assert.equal(documentReads, 1);
     await ctx.bamcoDocumentsSites.refreshDocuments(true);
     assert.equal(documentReads, 2);
+
+    const categoryForm = ctx.document.querySelector('#docCategoryForm');
+    ctx.document.querySelector('#addPermitCategory').click();
+    assert.equal(categoryForm.elements.parent_id.value, '');
+    assert.equal(categoryForm.elements.parent_id.querySelector('[value="1"]'), null);
+    categoryForm.elements.title.value = 'دسته تازه';
+    categoryForm.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(writes[0].payload.parent_id, 2);
+    assert.ok(permits.querySelector('[data-category-id="5"]'));
+
+    permits.querySelector('[data-add-subcategory="3"]').click();
+    assert.equal(categoryForm.elements.parent_id.value, '3');
+    permits.querySelector('[data-cat-move="4"][data-dir="up"]').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(Array.from(writes[1].payload.p_ids), [1, 2, 4, 3, 5]);
   } finally {
     dom.window.close();
   }

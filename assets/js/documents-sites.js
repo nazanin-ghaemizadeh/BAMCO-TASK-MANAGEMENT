@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const PERMITS_CATEGORY='مجوزها';
-const isPermitsCategory=category=>category.title===PERMITS_CATEGORY&&!category.parent_id;
+const isPermitsRoot=category=>category.title===PERMITS_CATEGORY&&!category.parent_id;
 const DOC_BUCKET='documents-private';
 const DOC_MIMES={
   'application/pdf':'PDF','image/png':'تصویر','image/jpeg':'تصویر','image/webp':'تصویر','image/gif':'تصویر','text/plain':'متن','text/csv':'CSV',
@@ -47,7 +47,7 @@ function copyText(value,label){return navigator.clipboard.writeText(String(value
 function domain(url){try{return new URL(url).hostname}catch{return url}}
 function iconFor(site){const raw=String(site.icon||'').trim();if(raw&&raw.length<=4)return esc(raw);return esc((site.title||'س').trim().slice(0,1))}
 function ensureDialogs(){if(q('#bamcoFeatureDialogs'))return;const wrap=document.createElement('div');wrap.id='bamcoFeatureDialogs';wrap.innerHTML=`
-<dialog id="docCategoryDialog" class="modal small"><form id="docCategoryForm"><div class="modal-head"><div><h3 id="docCategoryTitle">دسته‌بندی</h3><p>دسته‌بندی مستندات را مدیریت کنید.</p></div><button type="button" data-feature-close="docCategoryDialog">×</button></div><input name="id" type="hidden"><label>عنوان<input name="title" maxlength="160" required></label><label>توضیحات<textarea name="description" rows="3" maxlength="2000"></textarea></label><div class="modal-actions"><button type="button" class="ghost" data-feature-close="docCategoryDialog">انصراف</button><button class="primary" type="submit">ذخیره</button></div></form></dialog>
+<dialog id="docCategoryDialog" class="modal small"><form id="docCategoryForm"><div class="modal-head"><div><h3 id="docCategoryTitle">دسته‌بندی</h3><p>دسته‌بندی مستندات را مدیریت کنید.</p></div><button type="button" data-feature-close="docCategoryDialog">×</button></div><input name="id" type="hidden"><label>عنوان<input name="title" maxlength="160" required></label><label class="category-parent-field"><span dir="rtl">دسته مادر</span><select name="parent_id"></select></label><label>توضیحات<textarea name="description" rows="3" maxlength="2000"></textarea></label><div class="modal-actions"><button type="button" class="ghost" data-feature-close="docCategoryDialog">انصراف</button><button class="primary" type="submit">ذخیره</button></div></form></dialog>
 <dialog id="documentDialog" class="modal"><form id="documentForm"><div class="modal-head"><div><h3 id="documentDialogTitle">بارگذاری سند</h3><p id="documentDialogHint"></p></div><button type="button" data-feature-close="documentDialog">×</button></div><input name="id" type="hidden"><input name="mode" type="hidden"><div class="form-grid"><label>دسته‌بندی<select name="category_id" required></select></label><label>عنوان<input name="title" maxlength="220" required></label><label class="span-2">توضیحات<textarea name="description" rows="3" maxlength="4000"></textarea></label><label class="span-2 document-file-picker" data-document-file-wrap><span>فایل راهنما یا سند</span><input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.xls,.xlsx,.docx"><span class="document-file-choice"><span class="ghost">انتخاب فایل</span><b data-file-name>فایلی انتخاب نشده است</b></span><small data-file-detail>حداکثر حجم فایل: ۲۵ مگابایت</small></label></div><p id="documentUploadStatus" role="status" aria-live="polite" hidden></p><div class="modal-actions"><button type="button" class="ghost" data-feature-close="documentDialog">انصراف</button><button class="primary" type="submit">ذخیره</button></div></form></dialog>
 <dialog id="documentPreviewDialog" class="modal feature-preview-modal"><div class="modal-head"><div><h3 id="documentPreviewTitle">پیش‌نمایش سند</h3><p id="documentPreviewMeta"></p></div><button type="button" data-feature-close="documentPreviewDialog" aria-label="بستن">×</button></div><div class="feature-preview-toolbar"><button type="button" class="ghost" id="documentPreviewOpenTab" disabled>باز کردن در تب جدید</button><button type="button" class="ghost" id="documentPreviewDownload" disabled>دانلود</button></div><div id="documentPreviewBody" class="feature-preview-body" aria-live="polite"><div class="feature-preview-state">فایلی انتخاب نشده است.</div></div></dialog>
 <dialog id="siteDialog" class="modal"><form id="siteForm"><div class="modal-head"><div><h3 id="siteDialogTitle">سایت کاری</h3><p id="siteDialogHint"></p></div><button type="button" data-feature-close="siteDialog">×</button></div><input name="id" type="hidden"><input name="kind" type="hidden"><div class="form-grid"><label>نام سایت<input name="title" maxlength="200" required></label><label>URL<input name="url" class="english" type="url" placeholder="https://example.com" required></label><label>دسته‌بندی<input name="category" maxlength="120"></label><label>آیکن / ایموجی<input name="icon" maxlength="4" placeholder="◈"></label><label class="span-2">توضیحات<textarea name="description" rows="3" maxlength="2000"></textarea></label><label data-org-only>دامنه نمایش<select name="scope"><option value="all">همه کاربران</option><option value="selected">کاربران مشخص</option></select></label><label data-org-only class="feature-checkline"><input name="active" type="checkbox" checked> فعال</label><div data-assignment-box class="span-2 feature-assignment-box hidden"><b>کاربران مجاز</b><div id="siteAssignmentUsers" class="feature-user-checks"></div></div><label data-personal-new>Username<input name="initial_username" class="english" autocomplete="off"></label><label data-personal-new>Password<input name="initial_password" class="english" type="password" autocomplete="new-password"></label></div><p class="feature-form-error" id="siteFormError"></p><div class="modal-actions"><button type="button" class="ghost" data-feature-close="siteDialog">انصراف</button><button class="primary" type="submit">ذخیره</button></div></form></dialog>
@@ -60,7 +60,26 @@ function assignmentProfiles(){
  return rows.filter(profile=>profile?.active!==false);
 }
 const personLabel=profile=>window.BamcoProfiles?.label?.(profile?.id,profile?.display_name||profile?.full_name||profile?.email||'کاربر')||profile?.display_name||profile?.full_name||profile?.email||'کاربر';
-function populateCategorySelect(value=''){const s=q('#documentForm [name=category_id]');const permits=feature.categories.some(c=>String(c.id)===String(value)&&isPermitsCategory(c));s.innerHTML=feature.categories.filter(c=>isPermitsCategory(c)===permits).map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join('');if(value)s.value=String(value)}
+function categoryTree(){
+ const byId=new Map(feature.categories.map(category=>[String(category.id),category]));
+ const ancestors=category=>{
+  const chain=[],seen=new Set([String(category.id)]);
+  let parent=byId.get(String(category.parent_id));
+  while(parent&&!seen.has(String(parent.id))){
+   chain.push(parent);seen.add(String(parent.id));parent=byId.get(String(parent.parent_id));
+  }
+  return chain;
+ };
+ const isPermit=category=>isPermitsRoot(category)||ancestors(category).some(isPermitsRoot);
+ return {byId,ancestors,isPermit};
+}
+function populateCategorySelect(value=''){
+ const select=q('#documentForm [name=category_id]'),{byId,isPermit}=categoryTree();
+ const category=byId.get(String(value)),permits=category?isPermit(category):false;
+ const categories=feature.categories.filter(c=>isPermit(c)===permits&&(!isPermitsRoot(c)||c===category));
+ select.innerHTML=categories.map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join('');
+ if(value)select.value=String(value);
+}
 function documentMatches(doc,cat,query){const needle=query.trim().toLowerCase();return !needle||[doc.title,doc.description,doc.original_file_name,cat?.title,DOC_MIMES[doc.mime_type],doc.version].some(v=>String(v??'').toLowerCase().includes(needle))}
 function renderDocuments(){
  renderDocumentLibrary(false);
@@ -69,19 +88,24 @@ function renderDocuments(){
 function renderDocumentLibrary(permits){
  const host=q(permits?'#permitsFeatureBody':'#documentsFeatureBody');if(!host)return;
  const query=permits?feature.permitsQuery:feature.docQuery;
- const categories=feature.categories.filter(category=>isPermitsCategory(category)===permits);
+ const {isPermit}=categoryTree();
+ const categories=feature.categories.filter(category=>isPermit(category)===permits&&(!isPermitsRoot(category)||feature.documents.some(doc=>String(doc.category_id)===String(category.id))));
  if(window.BamcoAccess?.isReady?.()&&!canDocuments('view')){host.innerHTML='<div class="feature-empty">دسترسی شما به مستندات فعال نیست.</div>';return}
  if(!feature.docLoaded&&feature.docError){host.innerHTML=`<div class="feature-empty">${esc(feature.docError)}</div>`;return}
  if(!feature.docLoaded){host.innerHTML='<div class="documents-loading-shell" aria-live="polite"><span class="workspace-loading">در حال دریافت مستندات…</span></div>'}else{
   const byCat=new Map(categories.map(c=>[String(c.id),[]]));for(const doc of feature.documents)byCat.get(String(doc.category_id))?.push(doc);
   const canCreate=canDocuments('create'),canEdit=canDocuments('edit'),canDelete=canDocuments('delete');
-  const blocks=categories.map((category,index)=>{
+  const blocks=categories.map(category=>{
+   const siblings=categories.filter(item=>item.parent_id===category.parent_id&&!isPermitsRoot(item));
+   const index=siblings.indexOf(category);
    const docs=(byCat.get(String(category.id))||[]).filter(doc=>documentMatches(doc,category,query));
    if(query&&!docs.length&&!String(category.title).toLowerCase().includes(query.toLowerCase()))return'';
+   const managed=!isPermitsRoot(category);
    const categoryActions=[
+    canCreate&&managed?`<button class="ghost" data-add-subcategory="${category.id}">زیر‌دسته جدید</button>`:'',
     canCreate?`<button class="ghost" data-doc-upload="${category.id}">بارگذاری فایل</button>`:'',
-    canEdit&&!permits?`<button class="ghost" data-cat-edit="${category.id}">ویرایش</button><button class="ghost" data-cat-move="${category.id}" data-dir="up" ${index===0?'disabled':''}>↑</button><button class="ghost" data-cat-move="${category.id}" data-dir="down" ${index===categories.length-1?'disabled':''}>↓</button>`:'',
-    canDelete&&!permits?`<button class="danger" data-cat-delete="${category.id}">حذف</button>`:''
+    canEdit&&managed?`<button class="ghost" data-cat-edit="${category.id}">ویرایش</button><button class="ghost" data-cat-move="${category.id}" data-dir="up" ${index===0?'disabled':''}>↑</button><button class="ghost" data-cat-move="${category.id}" data-dir="down" ${index===siblings.length-1?'disabled':''}>↓</button>`:'',
+    canDelete&&managed?`<button class="danger" data-cat-delete="${category.id}">حذف</button>`:''
    ].join('');
    const rows=docs.length?docs.map(doc=>{
     const documentActions=[
@@ -90,7 +114,7 @@ function renderDocumentLibrary(permits){
     ].join('');
     return `<div class="feature-document-row" data-document-id="${doc.id}"><div class="feature-file-icon">${esc((doc.original_file_name.split('.').pop()||'FILE').toUpperCase().slice(0,5))}</div><div class="feature-file-main"><b>${esc(doc.title)}</b><small>${esc(doc.original_file_name)} · ${fmtBytes(doc.file_size)} · نسخه ${fa(doc.version)} · ${fmtDate(doc.updated_at)}</small>${doc.description?`<p>${esc(doc.description)}</p>`:''}</div><div class="feature-row-actions"><button class="ghost" data-doc-preview="${doc.id}">نمایش</button><button class="ghost" data-doc-download="${doc.id}">دانلود</button>${documentActions}</div></div>`;
    }).join(''):`<div class="feature-empty">${query?'موردی مطابق جست‌وجو پیدا نشد.':'هنوز سندی در این دسته‌بندی ثبت نشده است.'}</div>`;
-   return `<article class="feature-category" data-category-id="${category.id}"><header><div><h3>${esc(category.title)}</h3><p>${esc(category.description||'بدون توضیح')} · ${fa((byCat.get(String(category.id))||[]).length)} فایل</p></div>${categoryActions?`<div class="feature-row-actions">${categoryActions}</div>`:''}</header><div class="feature-document-list">${rows}</div></article>`;
+   return `<article class="feature-category" data-category-id="${category.id}" data-parent-id="${category.parent_id||''}"><header><div><h3>${esc(category.title)}</h3><p>${esc(category.description||'بدون توضیح')} · ${fa((byCat.get(String(category.id))||[]).length)} فایل</p></div>${categoryActions?`<div class="feature-row-actions">${categoryActions}</div>`:''}</header><div class="feature-document-list">${rows}</div></article>`;
   }).join('');
   host.innerHTML=blocks||`<div class="feature-empty">${query?'مستندی مطابق جست‌وجو پیدا نشد.':permits?'هنوز مجوزی ثبت نشده است.':'هنوز دسته‌بندی مستندات ایجاد نشده است.'}</div>`;
  }
@@ -108,10 +132,60 @@ async function loadDocuments(force=false){
  const pending=(async()=>{try{const [categories,docs]=await Promise.all([selectAll('document_categories','select=*&order=sort_order.asc,id.asc'),selectAll('documents','select=*&order=updated_at.desc')]);if(!state?.token||!canDocuments('view')||feature.docPending!==pending)return;feature.categories=categories;feature.documents=docs;feature.docLoaded=true}catch(error){if(feature.docPending!==pending)return;feature.docError=error?.message||'دریافت مستندات انجام نشد.';throw error}finally{if(feature.docPending===pending){feature.docLoading=false;feature.docPending=null;renderDocuments();renderGuide()}}})();
  feature.docPending=pending;return pending;
 }
-function openCategory(id=null){const action=id?'edit':'create';if(!requireFeature('documents',action))return;const form=q('#docCategoryForm'),category=id?feature.categories.find(item=>String(item.id)===String(id)):null;form.reset();form.elements.id.value=category?.id||'';form.elements.title.value=category?.title||'';form.elements.description.value=category?.description||'';q('#docCategoryTitle').textContent=category?'ویرایش دسته‌بندی':'دسته‌بندی جدید';q('#docCategoryDialog').showModal()}
-async function saveCategory(event){event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type=submit]'),id=form.elements.id.value,action=id?'edit':'create',title=form.elements.title.value.trim(),description=form.elements.description.value.trim();if(!requireFeature('documents',action)||!title)return;setBusy(button,true);try{if(id)await update('document_categories',`id=eq.${encodeURIComponent(id)}`,{title,description:description||null});else await insert('document_categories',{title,description:description||null,sort_order:feature.categories.length,created_by:state.user.id});q('#docCategoryDialog').close();notice('دسته‌بندی ذخیره شد.');await loadDocuments(true)}catch(error){notice(error.message,true)}finally{setBusy(button,false)}}
-async function moveCategory(id,dir){if(!requireFeature('documents','edit'))return;const rows=[...feature.categories],visible=rows.filter(category=>!isPermitsCategory(category)),position=visible.findIndex(category=>String(category.id)===String(id));if(position<0)return;const neighbor=visible[position+(dir==='up'?-1:1)];if(!neighbor)return;const index=rows.indexOf(visible[position]),target=rows.indexOf(neighbor);[rows[index],rows[target]]=[rows[target],rows[index]];try{await rpc('reorder_document_categories',{p_ids:rows.map(item=>Number(item.id))});feature.categories=rows;renderDocuments();notice('ترتیب دسته‌بندی‌ها ذخیره شد.')}catch(error){notice(error.message,true)}}
-async function deleteCategory(id,button){if(!requireFeature('documents','delete'))return;const category=feature.categories.find(item=>String(item.id)===String(id)),count=feature.documents.filter(doc=>String(doc.category_id)===String(id)).length;if(!category)return;if(!await ask(count?`دسته‌بندی «${category.title}» شامل ${fa(count)} فایل است. همه فایل‌ها و اطلاعات آن حذف شوند؟`:`دسته‌بندی «${category.title}» حذف شود؟`))return;setBusy(button,true,'در حال حذف…');try{const form=new FormData();form.set('action','delete_category');form.set('category_id',String(id));await edgeForm('document-library',form);notice('دسته‌بندی حذف شد.');await loadDocuments(true)}catch(error){notice(error.message,true)}finally{setBusy(button,false)}}
+function openCategory(permits,id=null,parentId=null){
+ if(!requireFeature('documents',id?'edit':'create'))return;
+ const form=q('#docCategoryForm'),{byId,ancestors,isPermit}=categoryTree(),category=byId.get(String(id));
+ const candidates=feature.categories.filter(item=>!isPermitsRoot(item)&&isPermit(item)===permits&&item!==category&&!ancestors(item).includes(category));
+ form.reset();
+ form.dataset.permits=String(permits);
+ form.elements.id.value=category?.id||'';
+ form.elements.title.value=category?.title||'';
+ form.elements.description.value=category?.description||'';
+ form.elements.parent_id.innerHTML='<option value="">بدون دسته مادر</option>'+candidates.map(item=>{
+  const level=ancestors(item).filter(ancestor=>!isPermitsRoot(ancestor)).length;
+  return `<option value="${item.id}">${'— '.repeat(level)}${esc(item.title)}</option>`;
+ }).join('');
+ const parent=parentId||category?.parent_id;
+ form.elements.parent_id.value=candidates.some(item=>String(item.id)===String(parent))?String(parent):'';
+ q('#docCategoryTitle').textContent=category?'ویرایش دسته‌بندی':'دسته‌بندی جدید';
+ q('#docCategoryDialog').showModal();
+}
+async function permitsParent(){
+ let root=feature.categories.find(isPermitsRoot);
+ if(root)return root.id;
+ const rows=await selectAll('document_categories',`select=*&title=eq.${encodeURIComponent(PERMITS_CATEGORY)}&parent_id=is.null&order=id.asc`);
+ root=rows[0];
+ if(!root)[root]=await insert('document_categories',{title:PERMITS_CATEGORY,sort_order:feature.categories.length,created_by:state.user.id});
+ if(!root)throw Error('ایجاد بخش مجوزها انجام نشد.');
+ if(!feature.categories.some(category=>category.id===root.id))feature.categories.push(root);
+ return root.id;
+}
+async function saveCategory(event){
+ event.preventDefault();
+ const form=event.currentTarget,button=q('[type=submit]',form),id=form.elements.id.value,title=form.elements.title.value.trim(),permits=form.dataset.permits==='true';
+ if(button.disabled||!title||!requireFeature('documents',id?'edit':'create'))return;
+ const parent=Number(form.elements.parent_id.value)||null;
+ if(!permits&&!parent&&title===PERMITS_CATEGORY)return notice('«مجوزها» عنوان بخش مجزا است.',true);
+ setBusy(button,true);
+ try{
+  const payload={title,description:form.elements.description.value.trim()||null,parent_id:parent||(permits?await permitsParent():null)};
+  if(id)await update('document_categories',`id=eq.${encodeURIComponent(id)}`,payload);
+  else await insert('document_categories',{...payload,sort_order:feature.categories.length,created_by:state.user.id});
+  q('#docCategoryDialog').close();notice('دسته‌بندی ذخیره شد.');await loadDocuments(true);
+ }catch(error){notice(error.message,true)}finally{setBusy(button,false)}
+}
+async function moveCategory(id,dir){
+ if(!requireFeature('documents','edit'))return;
+ const rows=[...feature.categories],{byId}=categoryTree(),category=byId.get(String(id));
+ if(!category||isPermitsRoot(category))return;
+ const visible=rows.filter(item=>!isPermitsRoot(item)&&item.parent_id===category.parent_id);
+ const position=visible.indexOf(category),neighbor=visible[position+(dir==='up'?-1:1)];
+ if(!neighbor)return;
+ const index=rows.indexOf(category),target=rows.indexOf(neighbor);
+ [rows[index],rows[target]]=[rows[target],rows[index]];
+ try{await rpc('reorder_document_categories',{p_ids:rows.map(item=>Number(item.id))});feature.categories=rows;renderDocuments();notice('ترتیب دسته‌بندی‌ها ذخیره شد.')}catch(error){notice(error.message,true)}
+}
+async function deleteCategory(id,button){if(!requireFeature('documents','delete'))return;const category=feature.categories.find(item=>String(item.id)===String(id)),count=feature.documents.filter(doc=>String(doc.category_id)===String(id)).length;if(!category||isPermitsRoot(category))return;if(feature.categories.some(item=>String(item.parent_id)===String(id)))return notice('ابتدا زیردسته‌های این دسته‌بندی را جابه‌جا یا حذف کنید.',true);if(!await ask(count?`دسته‌بندی «${category.title}» شامل ${fa(count)} فایل است. همه فایل‌ها و اطلاعات آن حذف شوند؟`:`دسته‌بندی «${category.title}» حذف شود؟`))return;setBusy(button,true,'در حال حذف…');try{const form=new FormData();form.set('action','delete_category');form.set('category_id',String(id));await edgeForm('document-library',form);notice('دسته‌بندی حذف شد.');await loadDocuments(true)}catch(error){notice(error.message,true)}finally{setBusy(button,false)}}
 function openDocumentForm(categoryId,doc=null,mode='upload'){const action=mode==='upload'?'create':'edit';if(!requireFeature('documents',action))return;const form=q('#documentForm');if(form.dataset.saving==='true')return;form.reset();q('#documentDialog').classList.remove('guide-upload-dialog');q('[data-file-name]',form).textContent='فایلی انتخاب نشده است';q('[data-file-detail]',form).textContent='حداکثر حجم فایل: ۲۵ مگابایت';q('#documentUploadStatus').hidden=true;form.elements.category_id.closest('label').hidden=false;populateCategorySelect(categoryId||doc?.category_id);form.elements.id.value=doc?.id||'';form.elements.mode.value=mode;form.elements.title.value=doc?.title||'';form.elements.description.value=doc?.description||'';const fileWrap=q('[data-document-file-wrap]',form),file=form.elements.file;fileWrap.classList.toggle('hidden',mode==='edit');file.required=mode!=='edit';q('#documentDialogTitle').textContent=mode==='upload'?'بارگذاری سند':mode==='replace'?'جایگزینی نسخه سند':'ویرایش مشخصات سند';q('#documentDialogHint').textContent=mode==='replace'?'فایل جدید با مسیر جدا ذخیره می‌شود و پس از ثبت موفق، نسخه قبلی حذف خواهد شد.':mode==='edit'?'عنوان، توضیح یا دسته‌بندی را ویرایش کنید.':'فایل در فضای خصوصی Supabase نگهداری می‌شود.';q('#documentDialog').showModal()}
 async function saveDocument(event){event.preventDefault();const form=event.currentTarget;if(form.dataset.saving==='true')return;const button=form.querySelector('button[type=submit]'),mode=form.elements.mode.value,id=form.elements.id.value,action=mode==='upload'?'create':'edit',data=new FormData(),file=form.elements.file.files[0];if(!requireFeature('documents',action))return;if(mode!=='edit'&&(!file||file.size<=0||file.size>25*1024*1024))return notice('یک فایل با حجم حداکثر ۲۵ مگابایت انتخاب کنید.',true);data.set('action',mode==='edit'?'update':mode);if(id)data.set('document_id',id);data.set('category_id',form.elements.category_id.value);data.set('title',form.elements.title.value.trim());data.set('description',form.elements.description.value.trim());if(mode!=='edit'&&file)data.set('file',file);form.dataset.saving='true';const status=q('#documentUploadStatus');status.hidden=false;status.textContent='در حال ارسال فایل و دریافت تأیید ذخیره…';const slow=setTimeout(()=>{status.textContent='پاسخ سرور هنوز نرسیده است. پس از تأیید ذخیره، فایل بلافاصله نمایش داده می‌شود.'},10000);setBusy(button,true,'در حال ذخیره…');try{const result=await edgeForm('document-library',data);if(result.document){feature.documents=feature.documents.filter(doc=>String(doc.id)!==String(result.document.id));feature.documents.unshift(result.document);renderDocuments();renderGuide()}q('#documentDialog').close();notice(mode==='upload'?'سند بارگذاری شد.':'سند به‌روزرسانی شد.');status.hidden=true;if(!result.document)void loadDocuments(true).catch(error=>notice(error.message,true))}catch(error){status.textContent=error.message;notice(error.message,true)}finally{clearTimeout(slow);delete form.dataset.saving;setBusy(button,false)}}
 async function deleteDocument(id,button){if(!requireFeature('documents','delete'))return;const doc=feature.documents.find(item=>String(item.id)===String(id));if(!doc||!await ask(`سند «${doc.title}» حذف شود؟ فایل ذخیره‌شده نیز حذف خواهد شد.`))return;setBusy(button,true,'در حال حذف…');try{const form=new FormData();form.set('action','delete');form.set('document_id',String(id));await edgeForm('document-library',form);notice('سند حذف شد.');await loadDocuments(true)}catch(error){notice(error.message,true)}finally{setBusy(button,false)}}
@@ -214,7 +288,7 @@ async function exportRows(manager=false,button){
  if(manager&&!await ask('این خروجی شامل Username و Password واقعی کاربران است. فایل را فقط در محل امن نگهداری کنید. ادامه می‌دهید؟'))return;
  setBusy(button,true,'در حال آماده‌سازی…');let rows=[];try{const data=await edgeJson('credential-vault',{action:manager?'export_manager':'export_self'});rows=data.rows||[];const XLSX=await window.ensureBamcoXLSX();const mapped=manager?rows.map(row=>({'نام کاربر':row.user_name,'ایمیل / شناسه':row.user_email||row.user_id,'عنوان سایت':row.title,'URL':row.url,'Username':row.username,'Password':row.password,'توضیحات':row.notes,'آخرین ویرایش':fmtDate(row.updated_at)})):rows.map(row=>({'عنوان سایت':row.title,'URL':row.url,'Username':row.username,'Password':row.password,'توضیحات':row.notes}));const ws=XLSX.utils.json_to_sheet(mapped),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,manager?'Confidential Access':'My Access');XLSX.writeFile(wb,manager?'BAMCO-Confidential-Access.xlsx':'BAMCO-My-Sites.xlsx');for(const row of rows){row.password='';row.username=''}notice('فایل Excel آماده شد.')}catch(error){notice(error.message,true)}finally{for(const row of rows){if(row){row.password='';row.username=''}}setBusy(button,false)}}
 function syncAccessControls(){
- q('#addDocumentCategory')?.classList.toggle('hidden',!canDocuments('create'));
+ for(const id of ['addDocumentCategory','addPermitCategory'])q('#'+id)?.classList.toggle('hidden',!canDocuments('create'));
  q('#addPersonalSite')?.classList.toggle('hidden',!canSites('create'));
  q('#addOrganizationSite')?.classList.toggle('hidden',!canManageSites());
  q('#sitesExcel')?.classList.toggle('hidden',!canSites('view'));
@@ -239,7 +313,8 @@ function wire(){
  q('#permitsSearch')?.addEventListener('input',event=>{feature.permitsQuery=event.target.value;renderDocumentLibrary(true)});
  q('#permitsRefresh')?.addEventListener('click',()=>void loadDocuments(true).catch(error=>notice(error.message,true)));
  q('#documentsRefresh')?.addEventListener('click',()=>void loadDocuments(true).catch(error=>notice(error.message,true)));
- q('#addDocumentCategory')?.addEventListener('click',()=>openCategory());
+ q('#addDocumentCategory')?.addEventListener('click',()=>openCategory(false));
+ q('#addPermitCategory')?.addEventListener('click',()=>openCategory(true));
  q('#sitesSearch')?.addEventListener('input',event=>{feature.siteQuery=event.target.value;renderSites()});
  q('#sitesFilter')?.addEventListener('change',event=>{feature.siteFilter=event.target.value;renderSites()});
  q('#sitesRefresh')?.addEventListener('click',()=>void loadSites(true).catch(error=>notice(error.message,true)));
@@ -256,7 +331,7 @@ function wire(){
  q('#documentPreviewOpenTab')?.addEventListener('click',event=>{if(canDocuments('view'))return;event.preventDefault();event.stopImmediatePropagation();denyFeature('documents','view')},true);
  qa('[data-copy-revealed]').forEach(button=>button.addEventListener('click',()=>{if(!requireFeature('sitesAccess','view'))return;copyText(button.dataset.copyRevealed==='password'?q('#revealedPassword').value:q('#revealedUsername').value,button.dataset.copyRevealed==='password'?'رمز عبور':'نام کاربری')}));
  q('#credentialRevealDialog')?.addEventListener('close',clearReveal);
- qa('#documentsView,#permitsView').forEach(view=>view.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.catEdit)openCategory(button.dataset.catEdit);else if(button.dataset.catMove)void moveCategory(button.dataset.catMove,button.dataset.dir);else if(button.dataset.catDelete)void deleteCategory(button.dataset.catDelete,button);else if(button.dataset.docUpload)openDocumentForm(button.dataset.docUpload,null,'upload');else if(button.dataset.docPreview)void previewDocument(button.dataset.docPreview,button);else if(button.dataset.docDownload)void downloadDocument(button.dataset.docDownload,button);else if(button.dataset.docEdit){const doc=feature.documents.find(item=>String(item.id)===String(button.dataset.docEdit));if(doc)openDocumentForm(doc.category_id,doc,'edit')}else if(button.dataset.docReplace){const doc=feature.documents.find(item=>String(item.id)===String(button.dataset.docReplace));if(doc)openDocumentForm(doc.category_id,doc,'replace')}else if(button.dataset.docDelete)void deleteDocument(button.dataset.docDelete,button)}));
+ qa('#documentsView,#permitsView').forEach(view=>view.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;const permits=view.id==='permitsView';if(button.dataset.addSubcategory)openCategory(permits,null,button.dataset.addSubcategory);else if(button.dataset.catEdit)openCategory(permits,button.dataset.catEdit);else if(button.dataset.catMove)void moveCategory(button.dataset.catMove,button.dataset.dir);else if(button.dataset.catDelete)void deleteCategory(button.dataset.catDelete,button);else if(button.dataset.docUpload)openDocumentForm(button.dataset.docUpload,null,'upload');else if(button.dataset.docPreview)void previewDocument(button.dataset.docPreview,button);else if(button.dataset.docDownload)void downloadDocument(button.dataset.docDownload,button);else if(button.dataset.docEdit){const doc=feature.documents.find(item=>String(item.id)===String(button.dataset.docEdit));if(doc)openDocumentForm(doc.category_id,doc,'edit')}else if(button.dataset.docReplace){const doc=feature.documents.find(item=>String(item.id)===String(button.dataset.docReplace));if(doc)openDocumentForm(doc.category_id,doc,'replace')}else if(button.dataset.docDelete)void deleteDocument(button.dataset.docDelete,button)}));
  q('#sitesAccessView')?.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.siteOpen)openExternal(button.dataset.siteOpen);else if(button.dataset.siteCopyUser){if(!requireFeature('sitesAccess','view'))return;const credential=feature.credentials.get(String(button.dataset.siteCopyUser));if(credential?.username)copyText(credential.username,'نام کاربری')}else if(button.dataset.siteCopyPass)void copyPassword(button.dataset.siteCopyPass,button);else if(button.dataset.siteReveal)void revealCredential(button.dataset.siteReveal,button);else if(button.dataset.siteCredential)openCredential(button.dataset.siteCredential);else if(button.dataset.siteEdit){const site=feature.sites.find(item=>String(item.id)===String(button.dataset.siteEdit));if(site)openSite(site,site.kind)}else if(button.dataset.siteDelete)void deleteSite(button.dataset.siteDelete,button)});
  q('#nav')?.addEventListener('click',event=>{const button=event.target.closest('button[data-view]');if(!button)return;if(button.dataset.view==='userGuide'){if(!canFeature('userGuide','view'))return denyFeature('userGuide','view');renderGuide();void loadDocuments().catch(error=>notice(error.message,true))}else if(button.dataset.view==='sitesAccess'){setTimeout(()=>{syncAccessControls();void loadSites(false).catch(error=>notice(error.message,true))},0)}});
 }

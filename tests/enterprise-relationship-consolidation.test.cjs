@@ -25,8 +25,7 @@ test('late feature controls use canonical grants instead of manager presentation
   const targets=[
     ['assets/js/phase3-response-tracking.js','responseTracking'],
     ['assets/js/production-runtime.js','BamcoAccess'],
-    ['assets/js/people-task-transfer.js',"'kanban','edit'"],
-    ['assets/js/feature-structure.js','canDocuments']
+    ['assets/js/people-task-transfer.js',"'kanban','edit'"]
   ];
   for(const [file,needle] of targets){
     const source=read(file);
