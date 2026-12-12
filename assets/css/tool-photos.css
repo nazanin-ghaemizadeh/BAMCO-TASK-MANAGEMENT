@@ -20,3 +20,7 @@
 #appView #toolsView .tool-card .tool-card-head{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;width:100%;border-bottom:1px solid var(--border);padding-bottom:8px}
 #appView #toolsView .tool-card .tool-card-head strong{display:block;width:100%;text-align:center;font-weight:700!important}
 #appView #toolsView .tool-card .tool-card-head .tool-status{align-self:center;text-align:center;max-width:100%;box-sizing:border-box;white-space:normal}
+/* Keep mixed Persian/Latin tool names centered; use Times New Roman only for Latin runs. */
+#appView #toolsView .tool-card .tool-card-head{align-items:center!important;text-align:center!important}
+#appView #toolsView .tool-card .tool-card-head>strong{display:block!important;align-self:stretch!important;width:100%!important;text-align:center!important;white-space:normal!important;font-weight:700!important}
+#appView #toolsView .tool-card .tool-card-head>strong .tool-title-latin{display:inline!important;font-family:"Times New Roman",Times,"Liberation Serif",serif!important;font-size:inherit!important;font-weight:700!important;direction:ltr;unicode-bidi:isolate;text-align:inherit!important}
