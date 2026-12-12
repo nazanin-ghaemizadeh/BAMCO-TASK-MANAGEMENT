@@ -44,7 +44,7 @@ function fakeDatabase(tables) {
       const batch={id:'batch-'+(++batchNo),tool_id:body.p_tool_id,action:'return',occurred_at:body.p_occurred_at,receiver:body.p_receiver,deliverer:body.p_deliverer,reason:body.p_reason};
       tables.tool_movement_batches.push(batch);
       return tables.tool_movements.filter(row=>row.tool_id===body.p_tool_id&&body.p_component_ids.includes(row.component_id)&&!row.entered_at).map(row=>{
-        Object.assign(row,{entered_at:body.p_occurred_at,entry_receiver:body.p_receiver,entry_deliverer:body.p_deliverer,entry_batch_id:batch.id,revision:row.revision+1});return row;
+        Object.assign(row,{entered_at:body.p_occurred_at,entry_receiver:body.p_receiver,entry_deliverer:body.p_deliverer,entry_batch_id:batch.id,return_batch:{reason:batch.reason},revision:row.revision+1});return row;
       });
     }
   };
@@ -105,16 +105,17 @@ test('each component can be checked out and returned independently; one grouped 
 
   await select(view,['part-10']);
   view.querySelector('[data-action=history]').click();
-  await until(()=>!view.querySelector('.tool-history-panel').hidden);
-  assert.equal(view.querySelectorAll('.tool-history-table tbody tr').length,1);
+  await until(()=>view.querySelector('dialog.tool-history-panel[open] .tool-history-item'));
+  assert.equal(view.querySelectorAll('.tool-history-item').length,1);
+  assert.match(view.querySelector('.tool-history-list').textContent,/عودت قطعه/);
   const returnedAt=tables.tool_movements[0].entered_at;
   view.querySelector('[data-action=editHistoryExit]').click();
   const historyForm=f.d.querySelector('#toolInventoryEditor form');
   assert.equal(historyForm.elements.kind.value,'repair');
   await submit(f,{reason:'علت اصلاح‌شده'});
   assert.equal(tables.tool_movements[0].entered_at,returnedAt);
-  assert.equal(view.querySelector('.tool-history-panel').hidden,false);
-  assert.match(view.querySelector('.tool-history-table tbody').textContent,/علت اصلاح‌شده/);
+  assert.ok(view.querySelector('.tool-history-panel').open);
+  assert.match(view.querySelector('.tool-history-list').textContent,/علت اصلاح‌شده/);
   assert.match(view.querySelector('[data-history-title]').textContent,/بکس شماره ۱۰/);
   const tableCode=view.querySelector('[data-component="part-10"] bdi[dir="ltr"]');
   const historyCode=view.querySelector('[data-history-title] bdi[dir="ltr"]');
@@ -166,4 +167,46 @@ test('new parent tool cards receive a primary individually tracked component',as
   assert.equal(tables.tool_components.length,1);
   assert.equal(tables.tool_components[0].component_name,'دریل شارژی');
   assert.equal(tables.tool_components[0].is_primary,true);
+});
+
+test('row history opens independently of group selection, including empty and failed loads',async t=>{
+  const {tool,components}=seed();
+  const movement={id:'out-12',tool_id:tool.id,component_id:'part-12',exited_at:'2026-11-17T10:00:00',kind:'outside',exit_receiver:'گیرنده',exit_deliverer:'انبار',reason:'آزمایش',revision:1};
+  const tables={tool_assets:[tool],tool_components:components,tool_movements:[movement],tool_movement_batches:[]};
+  const f=await fixture({tables,fetchResult:fakeDatabase(tables)});
+  t.after(()=>f.dispose());
+  const view=await openCard(f);
+  const dialog=view.querySelector('dialog.tool-history-panel');
+  const row=id=>view.querySelector('[data-component="part-'+id+'"]');
+  const checked=()=>[...view.querySelectorAll('[data-component-select]:checked')].map(el=>el.value);
+  const close=()=>dialog.querySelector('[data-action=closeHistory]').click();
+  row(10).querySelector('input').click();
+  row(11).querySelector('input').click();
+  assert.equal(dialog.open,false);
+  assert.deepEqual(checked(),['part-10','part-11']);
+  row(12).querySelector('.tool-component-status').click();
+  assert.ok(dialog.open);
+  await until(()=>dialog.querySelector('.tool-history-item'));
+  assert.match(dialog.textContent,/بکس شماره ۱۲/);
+  assert.match(dialog.textContent,/در انتظار عودت/);
+  assert.match(dialog.textContent,/آزمایش/);
+  assert.equal(dialog.querySelectorAll('.tool-history-item').length,1);
+  dialog.querySelector('[data-action=editHistoryExit]').click();
+  await submit(f,{reason:'آزمایش دوم'});
+  assert.match(dialog.textContent,/آزمایش دوم/);
+  close();
+  assert.equal(dialog.open,false);
+  assert.deepEqual(checked(),['part-10','part-11']);
+  row(10).querySelector('strong').click();
+  await until(()=>dialog.textContent.includes('هنوز گردشی ثبت نشده'));
+  assert.doesNotMatch(dialog.textContent,/آزمایش دوم/);
+  close();
+  f.failures.add('tool_movements');
+  row(11).querySelector('.tool-history-trigger').click();
+  await until(()=>dialog.querySelector('[data-action=retryHistory]'));
+  f.failures.delete('tool_movements');
+  dialog.querySelector('[data-action=retryHistory]').click();
+  await until(()=>dialog.textContent.includes('هنوز گردشی ثبت نشده'));
+  close();
+  assert.deepEqual(checked(),['part-10','part-11']);
 });
