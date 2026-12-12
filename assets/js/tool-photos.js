@@ -298,8 +298,34 @@
     }
     title.replaceChildren(fragment);
   }
+  function centerCardTitle(title) {
+    if(!title)return;
+    formatTitle(title);
+    title.style.setProperty('text-align','center','important');
+    title.style.setProperty('text-align-last','center','important');
+    title.style.setProperty('align-self','stretch','important');
+    title.style.setProperty('width','100%','important');
+  }
+  function detailHeading() {
+    const heading=view.querySelector('.vehicle-panel-head h3');
+    if(!heading||heading.dataset.toolDetailHeading)return;
+    const prefix='محتویات و گردش قطعات · ';
+    const raw=heading.textContent;
+    if(!raw.startsWith(prefix))return;
+    const divider=raw.lastIndexOf(' · ');
+    if(divider<prefix.length)return;
+    const name=raw.slice(prefix.length,divider),code=raw.slice(divider+3);
+    const badge=document.createElement('span');
+    badge.className='tool-detail-code';badge.textContent=code.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+    badge.setAttribute('aria-label','کد اموال '+code);
+    const title=document.createElement('strong');
+    title.className='tool-detail-title';title.textContent=name;formatTitle(title);
+    heading.dataset.toolDetailHeading='1';
+    heading.classList.add('tool-detail-heading');heading.dir='rtl';
+    heading.replaceChildren(badge,title);
+  }
   function add(card) {
-    formatTitle(card.querySelector('.tool-card-head strong'));
+    centerCardTitle(card.querySelector('.tool-card-head strong'));
     if(card.querySelector('.tool-photo'))return;
     const head=card.querySelector('.tool-card-head');
     const tool={asset_code:card.querySelector('.tool-card-line bdi')?.textContent,name:head?.querySelector('strong')?.textContent,photo_data:card.dataset.photo};
@@ -315,9 +341,9 @@
     frame.append(img);head.after(frame);
     setImage(img,p,()=>{frame.remove();});
   }
-  function scan(){view.querySelectorAll('.tool-card').forEach(add);}
+  function scan(){view.querySelectorAll('.tool-card').forEach(add);detailHeading();}
   const observer=new MutationObserver(records=>{
-    if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches('.tool-card')||n.querySelector('.tool-card')))))scan();
+    if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches('.tool-card,.vehicle-panel-head')||n.querySelector('.tool-card,.vehicle-panel-head')))))scan();
   });
   observer.observe(view,{childList:true,subtree:true});scan();
   function editorFields(tool) {

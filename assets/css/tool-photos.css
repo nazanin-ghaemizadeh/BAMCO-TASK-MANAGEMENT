@@ -24,3 +24,16 @@
 #appView #toolsView .tool-card .tool-card-head{align-items:center!important;text-align:center!important}
 #appView #toolsView .tool-card .tool-card-head>strong{display:block!important;align-self:stretch!important;width:100%!important;text-align:center!important;white-space:normal!important;font-weight:700!important}
 #appView #toolsView .tool-card .tool-card-head>strong .tool-title-latin{display:inline!important;font-family:"Times New Roman",Times,"Liberation Serif",serif!important;font-size:inherit!important;font-weight:700!important;direction:ltr;unicode-bidi:isolate;text-align:inherit!important}
+/* Override global RTL last-line alignment for card titles only. */
+html body #appView #toolsView .tool-card .tool-card-head>strong,
+html body #appView #toolsView .tool-card .tool-card-head>strong[dir]{
+  text-align:center!important;text-align-last:center!important;align-self:stretch!important;
+  display:block!important;width:100%!important;margin-inline:0!important;
+}
+html body #appView #toolsView .tool-card .tool-card-head>strong .tool-title-latin{text-align:inherit!important;text-align-last:inherit!important}
+#appView #toolsView .vehicle-panel-head:has(.tool-detail-heading){direction:rtl!important;justify-content:flex-start!important}
+#appView #toolsView .vehicle-panel-head:has(.tool-detail-heading)>div{margin:0!important;min-width:0}
+#appView #toolsView .vehicle-panel-head h3.tool-detail-heading{display:flex!important;flex-direction:row!important;direction:rtl!important;align-items:center!important;justify-content:flex-start!important;gap:10px;text-align:right!important;text-align-last:right!important;margin:0;font-weight:700!important}
+#appView #toolsView .tool-detail-heading .tool-detail-code{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;min-width:34px;width:34px;height:34px;border-radius:50%;border:1px solid #b4d7c1;background:#edf8f0;color:#176b4d;font-weight:700!important;font-size:0.92em;text-align:center!important;text-align-last:center!important;line-height:1}
+#appView #toolsView .tool-detail-heading .tool-detail-title{font:inherit;font-weight:700!important;min-width:0;overflow-wrap:anywhere;text-align:right!important;text-align-last:right!important}
+#appView #toolsView .tool-detail-heading .tool-title-latin{font-family:"Times New Roman",Times,"Liberation Serif",serif!important;font-size:inherit!important;font-weight:700!important;unicode-bidi:isolate;direction:ltr}
