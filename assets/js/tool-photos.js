@@ -120,7 +120,7 @@
   },
   "24": {
     "name": "سری آچار آلن ستاره‌ای تایوان",
-    "url": "https://www.toolsource.com/images/prod_images/315262.jpg",
+    "url": "https://images.satu.kz/196399204_w1280_h640_196399204.jpg",
     "note": "تصویر مرجع؛ مدل واقعی نیازمند تأیید"
   },
   "25": {
@@ -210,7 +210,7 @@
   },
   "42": {
     "name": "کابل باتری به باتری",
-    "url": "https://www.sealantsandtoolsdirect.co.uk/image/cache/catalog/manufacturer-new/amtech/jump-leads/amtech-car-van-battery-jump-jumper-leads-heavy-duty-800-amp-j0340-3-800x800.jpg",
+    "url": "https://www.cdiscount.com/pdt2/1/8/5/1/700x700/auc1705913026185/rw/cables-de-demarrage-pour-batterie-de-voiture-cabl.jpg",
     "note": "تصویر مرجع؛ مدل واقعی نیازمند تأیید"
   },
   "43": {
@@ -293,9 +293,11 @@
     const img=document.createElement('img');
     img.alt=(p.custom?'عکس ':'تصویر مرجع ')+tool.name;
     img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-    img.width=64;img.height=64;
-    frame.append(img);card.append(frame);card.classList.add('tool-card-with-photo');
-    setImage(img,p,()=>{frame.remove();card.classList.remove('tool-card-with-photo');});
+    img.width=480;img.height=480;
+    const label=document.createElement('span');
+    label.className='tool-photo-label';label.textContent=p.custom?'عکس ابزار':'تصویر مرجع';
+    frame.append(img,label);head.after(frame);
+    setImage(img,p,()=>{label.textContent='تصویر در دسترس نیست';frame.classList.add('tool-photo-unavailable');});
   }
   function scan(){view.querySelectorAll('.tool-card').forEach(add);}
   const observer=new MutationObserver(records=>{
@@ -303,7 +305,7 @@
   });
   observer.observe(view,{childList:true,subtree:true});scan();
   function editorFields(tool) {
-    return '<div class="tool-full-field tool-photo-editor"><span>عکس ابزار</span><div class="tool-photo-editor-body"><img data-photo-preview alt="پیش‌نمایش عکس ابزار" hidden><div><label>انتخاب عکس جدید<input type="file" name="toolPhotoFile" accept="image/jpeg,image/png,image/webp"></label><label class="tool-photo-reset"><input type="checkbox" name="toolPhotoReset"> بازگرداندن تصویر مرجع (در صورت وجود)</label><small data-photo-message aria-live="polite"></small></div></div></div>';
+    return '<div class="tool-full-field tool-photo-editor" dir="rtl"><span>عکس ابزار</span><div class="tool-photo-editor-body"><div class="tool-photo-current"><img data-photo-preview alt="عکس فعلی ابزار" referrerpolicy="no-referrer" hidden><span data-photo-caption>عکس فعلی ابزار</span></div><div class="tool-photo-controls"><input type="file" name="toolPhotoFile" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب عکس جدید" hidden><button type="button" class="ghost tool-photo-picker" data-photo-pick>انتخاب عکس جدید</button><span data-photo-filename aria-live="polite">فایلی انتخاب نشده است.</span><label class="tool-photo-reset"><input type="checkbox" name="toolPhotoReset"> بازگرداندن تصویر مرجع (در صورت وجود)</label><small data-photo-message aria-live="polite"></small></div></div></div>';
   }
   async function compress(file) {
     if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)
@@ -330,20 +332,26 @@
   }
   function bindEditor(form,tool) {
     if(!form?.elements.toolPhotoFile)return;
-    const file=form.elements.toolPhotoFile,reset=form.elements.toolPhotoReset,preview=form.querySelector('[data-photo-preview]'),message=form.querySelector('[data-photo-message]');
+    const file=form.elements.toolPhotoFile,reset=form.elements.toolPhotoReset,preview=form.querySelector('[data-photo-preview]'),message=form.querySelector('[data-photo-message]'),caption=form.querySelector('[data-photo-caption]'),filename=form.querySelector('[data-photo-filename]');
     let ticket=0;
-    function show(p){setImage(preview,p,()=>{message.textContent='تصویر قابل نمایش نیست.';});}
-    show(source(tool));
+    function show(p,label='عکس فعلی ابزار'){
+      caption.textContent=p?label:'عکسی ثبت نشده است.';
+      setImage(preview,p,()=>{caption.textContent='تصویر در دسترس نیست';});
+    }
+    const current=source(tool);
+    show(current,current?.custom?'عکس فعلی ابزار':'تصویر مرجع فعلی');
+    form.querySelector('[data-photo-pick]').addEventListener('click',()=>file.click());
     file.addEventListener('change',async()=>{
       const n=++ticket;
       reset.checked=false;message.textContent='';
-      if(!file.files[0]){show(source(tool));return;}
-      try{const data=await compress(file.files[0]);if(n===ticket)show({url:data,custom:true});}
-      catch(e){if(n===ticket){message.textContent=e.message;show(source(tool));}}
+      filename.textContent=file.files[0]?.name||'فایلی انتخاب نشده است.';
+      if(!file.files[0]){show(current,current?.custom?'عکس فعلی ابزار':'تصویر مرجع فعلی');return;}
+      try{const data=await compress(file.files[0]);if(n===ticket)show({url:data,custom:true},'پیش‌نمایش عکس جدید');}
+      catch(e){if(n===ticket){message.textContent=e.message;show(current);}}
     });
     reset.addEventListener('change',()=>{
-      ++ticket;file.value='';message.textContent='';
-      show(source(reset.checked?{...tool,photo_data:null}:tool));
+      ++ticket;file.value='';filename.textContent='فایلی انتخاب نشده است.';message.textContent='';
+      show(reset.checked?source({...tool,photo_data:null}):current,reset.checked?'تصویر مرجع اولیه':'عکس فعلی ابزار');
     });
   }
   async function readEditor(form) {
