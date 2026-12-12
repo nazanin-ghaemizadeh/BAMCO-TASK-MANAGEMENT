@@ -289,15 +289,13 @@
     if(!head||!p)return;
     const frame=document.createElement('span');
     frame.className='tool-photo';
-    frame.title=p.custom?'عکس ثبت‌شده ابزار':p.note+' | '+new URL(p.backup).hostname;
+    frame.title=tool.name;
     const img=document.createElement('img');
-    img.alt=(p.custom?'عکس ':'تصویر مرجع ')+tool.name;
+    img.alt='عکس '+tool.name;
     img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     img.width=480;img.height=480;
-    const label=document.createElement('span');
-    label.className='tool-photo-label';label.textContent=p.custom?'عکس ابزار':'تصویر مرجع';
-    frame.append(img,label);head.after(frame);
-    setImage(img,p,()=>{label.textContent='تصویر در دسترس نیست';frame.classList.add('tool-photo-unavailable');});
+    frame.append(img);head.after(frame);
+    setImage(img,p,()=>{frame.remove();});
   }
   function scan(){view.querySelectorAll('.tool-card').forEach(add);}
   const observer=new MutationObserver(records=>{
@@ -305,7 +303,7 @@
   });
   observer.observe(view,{childList:true,subtree:true});scan();
   function editorFields(tool) {
-    return '<div class="tool-full-field tool-photo-editor" dir="rtl"><span>عکس ابزار</span><div class="tool-photo-editor-body"><div class="tool-photo-current"><img data-photo-preview alt="عکس فعلی ابزار" referrerpolicy="no-referrer" hidden><span data-photo-caption>عکس فعلی ابزار</span></div><div class="tool-photo-controls"><input type="file" name="toolPhotoFile" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب عکس جدید" hidden><button type="button" class="ghost tool-photo-picker" data-photo-pick>انتخاب عکس جدید</button><span data-photo-filename aria-live="polite">فایلی انتخاب نشده است.</span><label class="tool-photo-reset"><input type="checkbox" name="toolPhotoReset"> بازگرداندن تصویر مرجع (در صورت وجود)</label><small data-photo-message aria-live="polite"></small></div></div></div>';
+    return '<div class="tool-full-field tool-photo-editor" dir="rtl"><span>عکس ابزار</span><div class="tool-photo-editor-body"><div class="tool-photo-current"><img data-photo-preview alt="عکس فعلی ابزار" referrerpolicy="no-referrer" hidden><span data-photo-caption>عکس فعلی ابزار</span></div><div class="tool-photo-controls"><input type="file" name="toolPhotoFile" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب عکس جدید" hidden><button type="button" class="ghost tool-photo-picker" data-photo-pick>انتخاب عکس جدید</button><span data-photo-filename aria-live="polite">فایلی انتخاب نشده است.</span><label class="tool-photo-reset"><input type="checkbox" name="toolPhotoReset"> بازگرداندن عکس اولیه (در صورت وجود)</label><small data-photo-message aria-live="polite"></small></div></div></div>';
   }
   async function compress(file) {
     if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)
@@ -339,19 +337,19 @@
       setImage(preview,p,()=>{caption.textContent='تصویر در دسترس نیست';});
     }
     const current=source(tool);
-    show(current,current?.custom?'عکس فعلی ابزار':'تصویر مرجع فعلی');
+    show(current,current?.custom?'عکس فعلی ابزار':'عکس فعلی ابزار');
     form.querySelector('[data-photo-pick]').addEventListener('click',()=>file.click());
     file.addEventListener('change',async()=>{
       const n=++ticket;
       reset.checked=false;message.textContent='';
       filename.textContent=file.files[0]?.name||'فایلی انتخاب نشده است.';
-      if(!file.files[0]){show(current,current?.custom?'عکس فعلی ابزار':'تصویر مرجع فعلی');return;}
+      if(!file.files[0]){show(current,current?.custom?'عکس فعلی ابزار':'عکس فعلی ابزار');return;}
       try{const data=await compress(file.files[0]);if(n===ticket)show({url:data,custom:true},'پیش‌نمایش عکس جدید');}
       catch(e){if(n===ticket){message.textContent=e.message;show(current);}}
     });
     reset.addEventListener('change',()=>{
       ++ticket;file.value='';filename.textContent='فایلی انتخاب نشده است.';message.textContent='';
-      show(reset.checked?source({...tool,photo_data:null}):current,reset.checked?'تصویر مرجع اولیه':'عکس فعلی ابزار');
+      show(reset.checked?source({...tool,photo_data:null}):current,reset.checked?'عکس اولیه ابزار':'عکس فعلی ابزار');
     });
   }
   async function readEditor(form) {
