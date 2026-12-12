@@ -46,7 +46,7 @@
       ['موجود در انبار',fa(summary.counts.stock)],
       ['خارج از انبار / تعمیر',fa(current)]
     ];
-    return '<button type="button" class="tool-card" data-state="'+summary.state+'" data-tool="'+esc(tool.id)+'"><span class="tool-card-head"><strong dir="auto">'+esc(tool.name)+'</strong><span class="tool-status">'+(summary.active.length?fa(summary.active.length)+' واحد قابل ردیابی':'نیازمند تعریف قطعات')+'</span></span>'+fields.map(([label,value])=>'<span class="tool-card-line"><span>'+label+'</span><bdi>'+esc(value||'—')+'</bdi></span>').join('')+'</button>';
+    return '<button type="button" class="tool-card" data-state="'+summary.state+'" data-tool="'+esc(tool.id)+'"'+(tool.photo_data?' data-photo="'+esc(tool.photo_data)+'"':'')+'><span class="tool-card-head"><strong dir="auto">'+esc(tool.name)+'</strong><span class="tool-status">'+(summary.active.length?fa(summary.active.length)+' واحد قابل ردیابی':'نیازمند تعریف قطعات')+'</span></span>'+fields.map(([label,value])=>'<span class="tool-card-line"><span>'+label+'</span><bdi>'+esc(value||'—')+'</bdi></span>').join('')+'</button>';
   }
   function showCards() {
     const grid=view.querySelector('.tool-grid'); if(!grid)return;
@@ -192,14 +192,17 @@
   }
   function openAssetForm(mode) {
     const tool=mode==='edit'?selected:null;
-    const fields=textField('name','نام ابزار',tool?.name,true)+textField('asset_code','کد اموال',tool?.asset_code,true)+dateField('تاریخ خرید',tool?.purchased_on||'',false)+textField('purchase_receiver','تحویل‌گیرنده هنگام خرید',tool?.purchase_receiver||'');
+    const fields=textField('name','نام ابزار',tool?.name,true)+textField('asset_code','کد اموال',tool?.asset_code,true)+dateField('تاریخ خرید',tool?.purchased_on||'',false)+textField('purchase_receiver','تحویل‌گیرنده هنگام خرید',tool?.purchase_receiver||'')+(window.BamcoToolPhotos?.editorFields(tool)||'');
     openDialog({title:mode==='edit'?'ویرایش کارت ابزار':'افزودن ابزار',fields,permission:mode==='edit'?'edit':'create',onSave:async form=>{
       const body={name:form.elements.name.value.trim(),asset_code:form.elements.asset_code.value.trim(),purchased_on:form.elements.dateText.value.trim()?readDate(form):null,purchase_receiver:form.elements.purchase_receiver.value.trim()||null};
       if(!body.name||!body.asset_code)throw Error('نام ابزار و کد اموال را وارد کنید.');
+      const photo=await window.BamcoToolPhotos?.readEditor(form);
+      if(photo!==undefined)body.photo_data=photo;
       if(mode==='edit'){const result=await update('tool_assets',recordFilter(tool),body);if(!result?.length)throw Error(staleMessage);Object.assign(tool,result[0])}
       else {const result=await insert('tool_assets',body);if(!result?.length)throw Error(staleMessage)}
       await load(tool||null);
     }});
+    window.BamcoToolPhotos?.bindEditor(editor?.querySelector('form'),tool);
   }
   function openComponentForm(mode) {
     const component=mode==='edit'?selected.components.find(item=>selectedIds.has(item.id)):null;

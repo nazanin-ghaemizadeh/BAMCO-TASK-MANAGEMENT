@@ -265,35 +265,92 @@
   }
 };
   const norm = s => String(s || '').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[\s\u200c\u200d]+/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase();
+  const valid = value => typeof value==='string' && value.length<=180000 && /^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+  function source(tool) {
+    if(valid(tool?.photo_data))return {url:tool.photo_data,custom:true};
+    const code=norm(tool?.asset_code),p=photos[code];
+    if(!p||norm(tool?.name)!==norm(p.name))return null;
+    return {url:new URL('assets/images/tools/'+code.padStart(2,'0')+'.webp',document.baseURI).href,backup:p.url,note:p.note};
+  }
+  function setImage(img,p,onFail) {
+    let backup=p?.backup;
+    img.onerror=()=>{
+      if(backup){const next=backup;backup=null;img.src=next;return;}
+      img.hidden=true;onFail?.();
+    };
+    img.hidden=!p;
+    if(p){img.src=p.url;}else{img.removeAttribute('src');}
+  }
   function add(card) {
-    if (card.querySelector('.tool-photo')) return;
+    if(card.querySelector('.tool-photo'))return;
     const head=card.querySelector('.tool-card-head');
-    const code=norm(card.querySelector('.tool-card-line bdi')?.textContent);
-    const name=head?.querySelector('strong')?.textContent;
-    const p=photos[code];
-    if(!head||!p||norm(name)!==norm(p.name)) return;
+    const tool={asset_code:card.querySelector('.tool-card-line bdi')?.textContent,name:head?.querySelector('strong')?.textContent,photo_data:card.dataset.photo};
+    const p=source(tool);
+    if(!head||!p)return;
     const frame=document.createElement('span');
     frame.className='tool-photo';
-    frame.title=p.note+' | '+new URL(p.url).hostname;
+    frame.title=p.custom?'عکس ثبت‌شده ابزار':p.note+' | '+new URL(p.backup).hostname;
     const img=document.createElement('img');
-    img.alt='تصویر مرجع '+name;
-    img.loading='lazy'; img.decoding='async'; img.referrerPolicy='no-referrer';
-    img.width=480; img.height=480;
-    const label=document.createElement('span');
-    label.className='tool-photo-label'; label.textContent='تصویر مرجع';
-    let remote=false;
-    img.addEventListener('error',()=>{
-      if(!remote){remote=true;img.src=p.url;return;}
-      img.hidden=true; label.textContent='تصویر در دسترس نیست';
-      frame.classList.add('tool-photo-unavailable');
-    });
-    frame.append(img,label);
-    head.after(frame);
-    img.src=new URL('assets/images/tools/'+code.padStart(2,'0')+'.webp',document.baseURI).href;
+    img.alt=(p.custom?'عکس ':'تصویر مرجع ')+tool.name;
+    img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    img.width=64;img.height=64;
+    frame.append(img);card.append(frame);card.classList.add('tool-card-with-photo');
+    setImage(img,p,()=>{frame.remove();card.classList.remove('tool-card-with-photo');});
   }
   function scan(){view.querySelectorAll('.tool-card').forEach(add);}
   const observer=new MutationObserver(records=>{
     if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches('.tool-card')||n.querySelector('.tool-card')))))scan();
   });
-  observer.observe(view,{childList:true,subtree:true}); scan();
+  observer.observe(view,{childList:true,subtree:true});scan();
+  function editorFields(tool) {
+    return '<div class="tool-full-field tool-photo-editor"><span>عکس ابزار</span><div class="tool-photo-editor-body"><img data-photo-preview alt="پیش‌نمایش عکس ابزار" hidden><div><label>انتخاب عکس جدید<input type="file" name="toolPhotoFile" accept="image/jpeg,image/png,image/webp"></label><label class="tool-photo-reset"><input type="checkbox" name="toolPhotoReset"> بازگرداندن تصویر مرجع (در صورت وجود)</label><small data-photo-message aria-live="polite"></small></div></div></div>';
+  }
+  async function compress(file) {
+    if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)
+      throw Error('عکس باید JPG، PNG یا WebP و حداکثر ۱۵ مگابایت باشد.');
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('فایل عکس قابل خواندن نیست.'));img.src=url;});
+      if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error('ابعاد عکس بیش از حد بزرگ است.');
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+      for(const size of [480,360,240]){
+        const ratio=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));
+        canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
+        canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        for(const quality of [.84,.65,.45]){
+          let data=canvas.toDataURL('image/webp',quality);
+          if(!data.startsWith('data:image/webp;'))data=canvas.toDataURL('image/jpeg',quality);
+          if(valid(data))return data;
+        }
+      }
+      throw Error('حجم عکس پس از فشرده‌سازی بیش از حد مجاز است.');
+    }finally{URL.revokeObjectURL(url);}
+  }
+  function bindEditor(form,tool) {
+    if(!form?.elements.toolPhotoFile)return;
+    const file=form.elements.toolPhotoFile,reset=form.elements.toolPhotoReset,preview=form.querySelector('[data-photo-preview]'),message=form.querySelector('[data-photo-message]');
+    let ticket=0;
+    function show(p){setImage(preview,p,()=>{message.textContent='تصویر قابل نمایش نیست.';});}
+    show(source(tool));
+    file.addEventListener('change',async()=>{
+      const n=++ticket;
+      reset.checked=false;message.textContent='';
+      if(!file.files[0]){show(source(tool));return;}
+      try{const data=await compress(file.files[0]);if(n===ticket)show({url:data,custom:true});}
+      catch(e){if(n===ticket){message.textContent=e.message;show(source(tool));}}
+    });
+    reset.addEventListener('change',()=>{
+      ++ticket;file.value='';message.textContent='';
+      show(source(reset.checked?{...tool,photo_data:null}:tool));
+    });
+  }
+  async function readEditor(form) {
+    const file=form.elements.toolPhotoFile?.files?.[0];
+    if(file)return compress(file);
+    if(form.elements.toolPhotoReset?.checked)return null;
+    return undefined;
+  }
+  window.BamcoToolPhotos=Object.freeze({editorFields,bindEditor,readEditor});
 })();

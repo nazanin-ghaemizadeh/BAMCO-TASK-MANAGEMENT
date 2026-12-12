@@ -1,6 +1,17 @@
-#appView #toolsView .tool-card .tool-photo{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;width:100%;height:150px;min-height:150px;box-sizing:border-box;overflow:hidden;border:1px solid rgba(127,127,127,.17);border-radius:8px;background:#fff;margin:3px 0 7px;padding:7px 8px 19px}
-#appView #toolsView .tool-card .tool-photo img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center}
+/* Preserve the original card grid, typography, padding, colors and vertical rhythm.
+   The thumbnail shares the existing four information rows rather than adding a row. */
+#appView #toolsView .tool-card.tool-card-with-photo{display:grid;grid-template-columns:minmax(0,1fr) 64px;grid-template-rows:repeat(5,auto);align-content:start;column-gap:8px;row-gap:8px}
+#appView #toolsView .tool-card-with-photo .tool-card-head{grid-column:1/-1}
+#appView #toolsView .tool-card-with-photo .tool-card-line{grid-column:1}
+#appView #toolsView .tool-card-with-photo .tool-photo{grid-column:2;grid-row:2/6;align-self:center;justify-self:center;display:flex;align-items:center;justify-content:center;width:64px;height:64px;box-sizing:border-box;border:1px solid rgba(127,127,127,.17);border-radius:6px;background:#fff;overflow:hidden;padding:3px}
+#appView #toolsView .tool-card .tool-photo img{display:block;width:100%;height:100%;object-fit:contain}
 #appView #toolsView .tool-card .tool-photo img[hidden]{display:none}
-#appView #toolsView .tool-card .tool-photo-label{position:absolute;bottom:2px;inset-inline:0;text-align:center;font-size:10px;line-height:15px;color:#666;font-weight:400}
-#appView #toolsView .tool-card .tool-photo-unavailable{background:#f6f6f6}
-#appView #toolsView .tool-card .tool-photo-unavailable .tool-photo-label{position:static}
+.tool-editor .tool-photo-editor{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tool-editor .tool-photo-editor-body{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tool-editor .tool-photo-editor-body img{width:88px;height:88px;object-fit:contain;background:white;border:1px solid #d5ddd7;border-radius:8px;padding:4px;box-sizing:border-box}
+.tool-editor .tool-photo-editor-body img[hidden]{display:none}
+.tool-editor .tool-photo-editor-body>div{flex:1;min-width:0}
+.tool-editor .tool-photo-editor-body input[type=file]{max-width:100%;font:inherit}
+.tool-editor .tool-photo-editor-body .tool-photo-reset{display:flex;flex-direction:row;align-items:center;gap:6px}
+.tool-editor .tool-photo-editor-body .tool-photo-reset input{width:auto;min-width:0}
+.tool-editor [data-photo-message]{color:#a52b2b}
